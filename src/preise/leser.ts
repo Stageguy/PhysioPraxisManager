@@ -103,15 +103,35 @@ export function gkvLesen(text: string, ersteZiffer = '2'): GkvListe {
   return { version, gueltigAb: gueltig ? `${gueltig[3]}-${gueltig[2]}-${gueltig[1]}` : undefined, positionen };
 }
 
-/** Link auf die aktuelle Lesefassung der Anlage 2 auf der Physiotherapie-Seite des GKV-Spitzenverbands */
+/**
+ * Link auf die aktuelle Lesefassung der Anlage 2 auf der Physiotherapie-Seite des GKV-Spitzenverbands.
+ *
+ * Die Seite kennt zwei Formen. Bis November 2026 standen die Dokumente als `<a href="….pdf" title="Link öffnet PDF …">`
+ * da. Seit ihrem Umbau (die alte Adresse leitet auf `…/125-physiotherapie-36869.html` um) stehen sie als Daten in einem
+ * Attribut: `"label":" Anlage 2: Vergütungsvereinbarung (Lesefassung, gültig ab …) ", …, "url":"/media/….pdf"` – der
+ * nächtliche Lauf fand deshalb vom 18.11.2026 an nichts mehr. Gelesen werden beide.
+ *
+ * Auf der Seite trägt auch der Vertrag nach § 125a (Blankoverordnung) eine „Anlage 2: Vergütungsvereinbarung
+ * (Lesefassung …)" – gemeint ist die des Vertrags nach § 125 Abs. 1. Ältere Fassungen und Änderungsvereinbarungen
+ * zählen nicht; unter mehreren gilt die mit dem jüngsten „gültig ab".
+ */
 export function gkvLinkFinden(html: string, basis = 'https://www.gkv-spitzenverband.de'): { url: string; titel: string } | undefined {
+  const gefunden: { url: string; titel: string }[] = [];
   for (const m of html.matchAll(/<a[^>]*href="([^"]+\.pdf)"[^>]*title="([^"]*)"/g)) {
-    const titel = m[2]!.replace(/&ouml;/g, 'ö').replace(/&uuml;/g, 'ü').replace(/&auml;/g, 'ä').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
-    if (/Anlage 2: Vergütungsvereinbarung \(Lesefassung/.test(titel) && !/aeltere|aenderung/i.test(m[1]!)) {
-      return { url: new URL(m[1]!, basis).href, titel: titel.replace(/^Link öffnet PDF "|"$/g, '') };
-    }
+    gefunden.push({ url: m[1]!, titel: entities(m[2]!).replace(/^Link öffnet PDF "|"$/g, '') });
   }
-  return undefined;
+  for (const m of entities(html).matchAll(/"label":"\s*([^"]*?)\s*"[^{}]*?"url":"([^"]+?\.pdf)"/g)) {
+    gefunden.push({ url: m[2]!.replace(/\\\//g, '/'), titel: m[1]! });
+  }
+  const gueltigAb = (titel: string) => {
+    const d = /gültig ab (\d{2})\.(\d{2})\.(\d{4})/.exec(titel);
+    return d ? `${d[3]}-${d[2]}-${d[1]}` : '';
+  };
+  const passend = gefunden
+    .filter((k) => /Anlage 2: Vergütungsvereinbarung \(Lesefassung/.test(k.titel) && !/aeltere|aenderung|125a(?!bs)/i.test(k.url))      // „125abs1“ ist der Ordner des gemeinten Vertrags, „125a“ der andere
+    .sort((a, b) => gueltigAb(b.titel).localeCompare(gueltigAb(a.titel)));
+  const treffer = passend[0];
+  return treffer ? { url: new URL(treffer.url, basis).href, titel: treffer.titel } : undefined;
 }
 
 const entities = (s: string) =>

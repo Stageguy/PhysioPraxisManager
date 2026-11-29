@@ -68,6 +68,29 @@ test('Beihilfe lesen (mit Unterpunkten) und GKV-Positionen zuordnen', () => {
   assert.equal(zu('29701'), undefined, 'ohne passenden Eintrag keine Zuordnung');
 });
 
+// Die Seite seit ihrem Umbau im November 2026: die Dokumente stehen als Daten in einem Attribut (gekürzt nach dem Stand vom 29.11.2026).
+// Darin: die gesuchte Anlage 2 des Vertrags nach § 125 Abs. 1, dieselbe Überschrift beim Vertrag nach § 125a, ein Anhang, eine
+// Änderungsvereinbarung und eine ältere Fassung.
+const q = (s: string) => s.replace(/"/g, '&quot;');
+const GKV_SEITE_NEU = `<div data-props="${q(JSON.stringify({ items: [
+  { type: 'link', link: { label: ' Anlage 1: Leistungsbeschreibung – Lesefassung gültig ab 01.12.2024 ', fileSize: '491 KB', url: '/media/dokumente/vertraege-125abs1/physiotherapie/20241202-lesefassung-anlage-1.pdf', download: true, fileType: 'pdf' } },
+  { type: 'link', link: { label: ' Anlage 2: Vergütungsvereinbarung (Lesefassung, gültig ab 01.01.2026) ', fileSize: '213 KB', url: '/media/dokumente/vertraege-125abs1/physiotherapie/20251201-physiotherapie-vertrag-125-anlage-2-barrierefrei.pdf', download: true, fileType: 'pdf' } },
+  { type: 'link', link: { label: ' Anhang 1 zur Anlage 2 ', fileSize: '72 KB', url: '/media/dokumente/vertraege-125abs1/physiotherapie/20251211-anhang-1-zur-anlage-2.pdf', download: true, fileType: 'pdf' } },
+  { type: 'link', link: { label: ' Vereinbarung über die Änderung der Anlage 2 vom 04.12.2023 ', url: '/media/dokumente/vereinbarungen/20231204-aenderungsvereinbarung-anlage-2-physiotherapie-bf.pdf' } },
+  { date: '2025-04-01', link: { label: 'Anlage 2: Vergütungsvereinbarung (Lesefassung, gültig ab 01.04.2025)', url: '/media/dokumente/vertraege-125abs1/physiotherapie/aeltere-dokumente/20250401-lesefassung-anlage-2.pdf' } },
+  { type: 'link', link: { label: ' Anlage 2: Vergütungsvereinbarung (Lesefassung, gültig ab 01.01.2026) ', fileSize: '190 KB', url: '/media/dokumente/vertraege-125a-physio/20251211-physiotherapie-vertrag-125a-anlage-2-barrierefrei.pdf', download: true, fileType: 'pdf' } },
+] }))}"></div>`;
+
+test('Link auf die Lesefassung auch auf der umgebauten Seite: § 125 Abs. 1, nicht § 125a, nichts Älteres', () => {
+  const l = gkvLinkFinden(GKV_SEITE_NEU);
+  assert.equal(l?.url, 'https://www.gkv-spitzenverband.de/media/dokumente/vertraege-125abs1/physiotherapie/20251201-physiotherapie-vertrag-125-anlage-2-barrierefrei.pdf');
+  assert.equal(l?.titel, 'Anlage 2: Vergütungsvereinbarung (Lesefassung, gültig ab 01.01.2026)');
+  assert.equal(gkvLinkFinden('<p>Seite ohne Dokumente</p>'), undefined);
+  // kommt eine neuere Fassung dazu, gilt sie – gleich an welcher Stelle der Seite sie steht
+  const neuer = GKV_SEITE_NEU.replace('<div', `<div data-neu="${q(JSON.stringify({ link: { label: 'Anlage 2: Vergütungsvereinbarung (Lesefassung, gültig ab 01.07.2026)', url: '/media/dokumente/vertraege-125abs1/physiotherapie/20260615-anlage-2.pdf' } }))}"></div><div`);
+  assert.match(gkvLinkFinden(neuer)!.url, /20260615-anlage-2\.pdf$/);
+});
+
 test('Link auf die aktuelle Lesefassung und GebüTh-Auflage finden', () => {
   assert.equal(gkvLinkFinden(GKV_SEITE)?.url, 'https://www.gkv-spitzenverband.de/media/x/20251201_Physiotherapie_Vertrag_125_Anlage_2_barrierefrei.pdf');
   assert.equal(gebuethAuflage('<span>15. Auflage</span> 2025'), '15. Auflage');
