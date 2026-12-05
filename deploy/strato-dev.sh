@@ -3,9 +3,9 @@
 # Praxisdienst bereitstellen (k3s) – wiederholbar. Seit 05.12.2026 auf zwei Servern:
 #
 #   deploy/strato-dev.sh prod    # Produktion auf mdr-web:    Namespace praxis,      Port 3300, Tailscale :10000
-#   deploy/strato-dev.sh test    # Testumgebung auf strato-dev (mdr-intern): Namespace praxis-test, Port 3301, Tailscale :10001
+#   deploy/strato-dev.sh test    # Testumgebung auf mdr-intern: Namespace praxis-test, Port 3301, Tailscale :10001
 #
-# Anderer Server: PRAXIS_HOST=<ssh-Name> deploy/strato-dev.sh …
+# ssh-Ziel: mdr-web bzw. dev-server (ssh-Name von mdr-intern); anderer Server: PRAXIS_HOST=<ssh-Name> deploy/strato-dev.sh …
 #
 # Beide nutzen das echte Postfach praxis@lilli-nebel.de; die Testumgebung mit harten Schranken
 # (src/umgebung.ts, requirements N28): erfundene Patienten, Mails nur an TEST_ADRESSEN usw.
@@ -49,7 +49,7 @@ git ls-files --cached --others --exclude-standard -z \
   | rsync -az --delete-after --from0 --files-from=- ./ "$HOST:$ZIEL/"
 
 echo "→ Bild $BILD bauen"
-# k3s läuft auf strato-dev mit Docker als Laufzeit (--docker): gebaute Bilder sind sofort verfügbar
+# k3s läuft auf dem Server mit Docker als Laufzeit (--docker): gebaute Bilder sind sofort verfügbar
 ssh "$HOST" "cd '$ZIEL' && docker build -q -t '$BILD' . >/dev/null"
 
 echo "→ $ZIEL_UMGEBUNG: Namespace $NS und Secrets"

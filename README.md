@@ -88,7 +88,7 @@ heute, neue Rechnungseingänge, Terminanfragen (Kanäle vorbereitet), Änderunge
 Dazu `/finanzen/rechnungen`, `/status`, `/hilfe`. Nur echte Daten – fehlt eine Quelle, steht das da.
 
 **Bereitstellen** (k3s, Namespace `praxis` bzw. `praxis-test`, je mit eigener PostgreSQL; Produktion seit 05.12.2026
-auf **mdr-web**, Testumgebung auf **strato-dev** = mdr-intern):
+auf **mdr-web**, Testumgebung auf **mdr-intern**):
 
 ```bash
 deploy/strato-dev.sh test   # Testumgebung; prod erst nach Lillis Abnahme. Baut am Server, wendet
@@ -96,8 +96,9 @@ deploy/strato-dev.sh test   # Testumgebung; prod erst nach Lillis Abnahme. Baut 
 ```
 
 Bauphase: erreichbar unter `http://mdr-web.<tailnet>.ts.net:10000/` (Produktion) bzw.
-`http://strato-dev.<tailnet>.ts.net:10001/` (Test) im bestehenden Tailnet, nur für `ERLAUBTE_NUTZER` (`.env`). Umhängen auf den eigenen Praxis-Tailnet: siehe
-`konzept/requirements.md` N27.
+`http://mdr-intern.<tailnet>.ts.net:10001/` (Test) im bestehenden Tailnet, nur für `ERLAUBTE_NUTZER` (`.env`). Umhängen auf den eigenen Praxis-Tailnet: siehe
+`konzept/requirements.md` N27. `PRAXIS_URL` und `BUCHUNG_OEFFENTLICHE_URL` bildet das Skript beim Einspielen aus dem
+Tailscale-Namen des Servers (Secret `praxis-env`); ändert sich der Name, gelten sie erst nach dem nächsten Einspielen (N46).
 
 **Sichtprüfung** wie in mondre – WebKit im Container am Server, kein Browser auf dem Mac:
 

@@ -97,10 +97,10 @@ Entwurf – Ungefährliches (Termine) trägt der PPM direkt ein.
 
 | | Produktion | Test |
 |---|---|---|
-| Server | mdr-web (seit 05.12.2026) | strato-dev = mdr-intern |
+| Server | mdr-web (seit 05.12.2026) | mdr-intern (Tailscale-Name seit 05.12.2026, N46) |
 | Namespace | `praxis` | `praxis-test` |
 | Port / Tailscale | 3300 / :10000 | 3301 / :10001 |
-| Adresse | http://mdr-web.tail6ca16b.ts.net:10000/ | http://strato-dev.tail6ca16b.ts.net:10001/ |
+| Adresse | http://mdr-web.tail6ca16b.ts.net:10000/ | http://mdr-intern.tail6ca16b.ts.net:10001/ |
 | Daten | echte Patienten, Tresor mit Notfallkopie | erfundene Testdaten (`npm run testdaten`, Testerrolle W84) |
 
 Freigaben für Claude Code liegen in `.claude/settings.local.json` (nicht im Repository).
