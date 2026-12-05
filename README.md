@@ -81,20 +81,22 @@ festgelegt ist; bis dahin nur Probeläufe), `kategorien` und `lieferanten` (`{ "
 "domains": ["telekom.de"] }` – nur von ihnen wird ohne Rückfrage abgelegt, alles andere landet als
 „unklar“ bei Lilli). Nichts davon läuft automatisch; es gibt keinen Zeitplaner.
 
-## Cockpit und Bereitstellung auf strato-dev
+## Cockpit und Bereitstellung
 
 Der Praxisdienst zeigt das **Praxis-Cockpit** (`/`): Finanzen und Patienten mit ihren Seiten, Termine
 heute, neue Rechnungseingänge, Terminanfragen (Kanäle vorbereitet), Änderungen der letzten 7 Tage.
 Dazu `/finanzen/rechnungen`, `/status`, `/hilfe`. Nur echte Daten – fehlt eine Quelle, steht das da.
 
-**Bereitstellen** (k3s auf strato-dev, Namespace `praxis`, mit eigener PostgreSQL):
+**Bereitstellen** (k3s, Namespace `praxis` bzw. `praxis-test`, je mit eigener PostgreSQL; Produktion seit 05.12.2026
+auf **mdr-web**, Testumgebung auf **strato-dev** = mdr-intern):
 
 ```bash
-deploy/strato-dev.sh      # baut am Server, wendet deploy/k8s/*.yaml an, richtet tailscale serve ein
+deploy/strato-dev.sh test   # Testumgebung; prod erst nach Lillis Abnahme. Baut am Server, wendet
+                            # deploy/k8s/*.yaml an, richtet tailscale serve ein
 ```
 
-Bauphase: erreichbar unter `http://strato-dev.<tailnet>.ts.net:10000/` im bestehenden Tailnet des
-Servers, nur für `ERLAUBTE_NUTZER` (`.env`). Umhängen auf den eigenen Praxis-Tailnet: siehe
+Bauphase: erreichbar unter `http://mdr-web.<tailnet>.ts.net:10000/` (Produktion) bzw.
+`http://strato-dev.<tailnet>.ts.net:10001/` (Test) im bestehenden Tailnet, nur für `ERLAUBTE_NUTZER` (`.env`). Umhängen auf den eigenen Praxis-Tailnet: siehe
 `konzept/requirements.md` N27.
 
 **Sichtprüfung** wie in mondre – WebKit im Container am Server, kein Browser auf dem Mac:

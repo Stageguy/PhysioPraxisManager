@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # ============================================================================
-# Praxisdienst auf strato-dev bereitstellen (k3s) – wiederholbar.
+# Praxisdienst bereitstellen (k3s) – wiederholbar. Seit 05.12.2026 auf zwei Servern:
 #
-#   deploy/strato-dev.sh prod    # Produktion: Namespace praxis,      Port 3300, Tailscale :10000
-#   deploy/strato-dev.sh test    # Testumgebung: Namespace praxis-test, Port 3301, Tailscale :10001
+#   deploy/strato-dev.sh prod    # Produktion auf mdr-web:    Namespace praxis,      Port 3300, Tailscale :10000
+#   deploy/strato-dev.sh test    # Testumgebung auf strato-dev (mdr-intern): Namespace praxis-test, Port 3301, Tailscale :10001
+#
+# Anderer Server: PRAXIS_HOST=<ssh-Name> deploy/strato-dev.sh …
 #
 # Beide nutzen das echte Postfach praxis@lilli-nebel.de; die Testumgebung mit harten Schranken
 # (src/umgebung.ts, requirements N28): erfundene Patienten, Mails nur an TEST_ADRESSEN usw.
@@ -20,11 +22,11 @@ set -euo pipefail
 
 ZIEL_UMGEBUNG="${1:-}"
 case "$ZIEL_UMGEBUNG" in
-  prod) NS=praxis;      PORT=3300; SERVE_PORT=10000; BUCHUNG_PORT=3310; BUCHUNG_SERVE=10002; UMGEBUNG="" ;;
-  test) NS=praxis-test; PORT=3301; SERVE_PORT=10001; BUCHUNG_PORT=3311; BUCHUNG_SERVE=10003; UMGEBUNG=test ;;
+  prod) NS=praxis;      PORT=3300; SERVE_PORT=10000; BUCHUNG_PORT=3310; BUCHUNG_SERVE=10002; UMGEBUNG="";   SERVER=mdr-web ;;
+  test) NS=praxis-test; PORT=3301; SERVE_PORT=10001; BUCHUNG_PORT=3311; BUCHUNG_SERVE=10003; UMGEBUNG=test; SERVER=dev-server ;;
   *) echo "Aufruf: deploy/strato-dev.sh prod|test"; exit 1 ;;
 esac
-HOST="${PRAXIS_HOST:-dev-server}"
+HOST="${PRAXIS_HOST:-$SERVER}"
 HIER="$(cd "$(dirname "$0")/.." && pwd)"
 ZIEL="praxis/PhysioPraxisManager"
 FASSUNG="$(node -p "require('$HIER/package.json').version")-$(git -C "$HIER" rev-parse --short HEAD)$(git -C "$HIER" diff --quiet && git -C "$HIER" diff --cached --quiet || echo "-arbeit")"
