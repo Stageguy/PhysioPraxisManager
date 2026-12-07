@@ -38,7 +38,7 @@ import { steuerCsv, steuerPdf } from './kartei/steuer.ts';
 import { datumText, zeitText } from './format.ts';
 import { eingehendeNachrichten, signaturGueltig, webhookBestaetigung } from './whatsapp/schnittstelle.ts';
 import { berlinMitternachtUtc, heuteBerlin, tagPlus, wocheUm } from './zeit.ts';
-import { fehlerSeite, menueStand } from './web/layout.ts';
+import { menueStand } from './web/layout.ts';
 import { auswahlSeite, detailsSeite, editorSeite, neuSeite, positionSeite, uebersichtSeite } from './web/preislisten.ts';
 import { dashboardSeite, PRAXIS_SKRIPT, rechnungSeite } from './web/rechnungen.ts';
 import { hilfeSeite, hilfeSkript } from './web/hilfe.ts';
@@ -151,16 +151,6 @@ const mitParameter = (url: string, name: string, wert: string) => `${url}${url.i
 
 const FREMDE_HERKUNFT = 'Nur von den Seiten der Praxis-Assistenz';
 
-/** Woher die Anfrage kam (eigene Seite laut Referer), sonst das Cockpit – das Ziel von „Zurück“ auf einer Fehlerseite */
-function rueckweg(req: IncomingMessage, adresse: URL): string {
-  try {
-    const von = new URL(String(req.headers.referer ?? ''));
-    const ziel = von.pathname + von.search;
-    if (von.host === req.headers.host && ziel !== adresse.pathname + adresse.search && /^\/[\w/.?=&%:+#-]*$/.test(ziel)) return ziel;
-  } catch { /* kein oder kein lesbarer Referer */ }
-  return '/';
-}
-
 /** Aktion von einer fremden Seite? Dann ist 403 schon gesendet */
 function fremdeHerkunft(req: IncomingMessage, res: ServerResponse): boolean {
   if (gleicheHerkunft(req)) return false;
@@ -183,9 +173,6 @@ function dateiKopf(res: ServerResponse, typ: string, name: string, o: { inline?:
 }
 
 function senden(res: ServerResponse, status: number, typ: string, inhalt: string): void {
-  // Fehlermeldung an einen Browser, der eine Seite verlangt hat: im Rahmen mit Menü und Rückweg statt als nackter Text (W135)
-  const rahmen = status >= 400 && typ === 'text/plain' ? menueStand.getStore()?.rahmen : undefined;
-  if (rahmen) { typ = 'text/html'; inhalt = fehlerSeite(status, inhalt, rahmen); }
   res.writeHead(status, {
     'Content-Type': `${typ}; charset=utf-8`,
     'Cache-Control': 'no-store',
@@ -242,9 +229,6 @@ export function praxisDienst(opt: DienstOptionen): Server {
       if (!wer || !erlaubt.has(wer)) {
         return senden(res, 403, 'text/plain', 'Kein Zugang. Bitte über Tailscale mit einem freigegebenen Konto öffnen.');
       }
-      // Ab hier darf eine Fehlermeldung im Rahmen erscheinen – wenn ein Browser eine Seite erwartet (Skripte, fetch und Tests bekommen weiter Text)
-      const stand = menueStand.getStore();
-      if (stand && String(req.headers.accept ?? '').includes('text/html')) stand.rahmen = { wer, fassung: opt.fassung, zurueck: rueckweg(req, adresse) };
       if (pfad === '/') {
         const namenZeigen = adresse.searchParams.get('namen') === '1';
         const daten: CockpitDaten = opt.cockpit

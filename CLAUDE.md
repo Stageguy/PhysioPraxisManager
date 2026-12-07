@@ -75,7 +75,7 @@ Entwurf – Ungefährliches (Termine) trägt der PPM direkt ein.
 - TypeScript auf Node 24 ohne Build (`node src/cli/serve.ts`), `node:http`, serverseitiges HTML,
   CSP `script-src 'self'` – kein Inline-Skript, Skripte in `/praxis.js`, `/hilfe.js`, `/rueckmeldung.js`.
 - **Zentrale Helfer benutzen statt kopieren:** `src/format.ts` (Datum, Uhrzeit, Euro, Preis),
-  `src/db/werte.ts` (Werte aus Zeilen), `src/web/bausteine.ts` (Rahmen, Meldungen, Formulare, Chips), `src/web/layout.ts` (Seitenrahmen, Pfadzeile),
+  `src/db/werte.ts` (Werte aus Zeilen), `src/web/bausteine.ts` (Rahmen, Meldungen, Formulare, Chips),
   `src/zeit.ts` (ZONE, heuteBerlin, tagPlus, wocheUm), `src/praxis.ts` (Praxisname, Konto),
   `src/telefon.ts` (E.164).
 - **Zwei Prozesse:** der Praxisdienst (`src/cli/serve.ts`, Tailnet) und der öffentliche Buchungsdienst (`src/cli/buchung-serve.ts`, `src/buchung/`) – Letzterer darf nie Datenbank, Tresor, Postfach oder Kartei importieren; er kennt nur Angebot und Buchungswünsche.
@@ -89,13 +89,6 @@ Entwurf – Ungefährliches (Termine) trägt der PPM direkt ein.
   bearbeitbare Kacheln tragen `stift()`; mehrere Aktionen stecken in `plusMenue()` oben rechts. Anlegen und
   Bearbeiten teilen sich **ein** Formular (`formular()` als eigene Seite, öffnet im Seitenfenster); Popups nur für
   Auswahlen. Bausteine in `src/web/bausteine.ts`, nichts davon nachbauen.
-- **Schaltflächen (W134, requirements §4i):** rund, Brombeer, Rahmen und Symbol in Gold – nur `class="knopf"` mit `klein`, `primaer`
-  (die eine Hauptaktion), `warnend` (löscht/storniert), `gewaehlt` (gewählte Ansicht, mit `aria-current`), `aus`. Kein eigenes Knopf-CSS je Seite.
-  Das Symbol setzt der Seitenrahmen nach der Beschriftung (`src/web/knoepfe.ts` – dort die Zuordnung pflegen); neue Symbole nach `src/web/symbole.ts`.
-- **Rückwege (W134):** jede Seite außerhalb des Hauptmenüs beginnt mit `pfadzeile()` (`src/web/layout.ts`), der Weg beginnt im Hauptmenü.
-  Fehlermeldungen als `senden(res, 4xx, 'text/plain', …)` – der Dienst macht daraus für Browser eine Seite mit Menü und „Zurück“.
-- **Überfahren (N38, N47):** `:hover` ändert nur Farben; der Kurzhinweis kommt aus der Hilfe-Tabelle (`titel`, `loest_aus`) – also kurze, zutreffende
-  „Löst aus“-Texte schreiben und kein `title` an Elemente mit `data-hilfe` setzen.
 - Migrationen in `src/db/migrations/NNN_name.sql`, nur vorwärts, mit `IF NOT EXISTS`-freien, eindeutigen
   Namen (Index ≠ Tabellenname).
 - Protokoll (`audit_event`) ohne Patientendaten: Kennungen und Zahlen, keine Namen, keine Texte.

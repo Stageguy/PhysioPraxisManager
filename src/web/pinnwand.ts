@@ -7,7 +7,7 @@
  */
 import type { Patient, PatientKurz, RechnungKurz, TerminKurz, VerordnungKurz } from '../kartei/patienten.ts';
 import { ERKLAERUNG_ARTEN, PHASEN, PHASEN_NAMEN, type FallDetails, type Karte, type Phase, type Spalte } from '../kartei/pinnwand.ts';
-import { esc, pfadzeile, seite } from './layout.ts';
+import { esc, seite } from './layout.ts';
 import { datumText, datumZeitText, euroText } from '../format.ts';
 import { heuteBerlin } from '../zeit.ts';
 import { formular, karteiFormular as form, meldungen, PLUS_ZEICHEN, plusKachel, type Rahmen } from './bausteine.ts';
@@ -52,10 +52,10 @@ export function pinnwandSeite(d: { spalten: Spalte[]; ansicht: 'horizontal' | 'v
   const anzahl = d.spalten.reduce((n, sp) => n + sp.karten.length, 0);
   return seite({
     titel: 'Patienten-Pinnwand', aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }], 'Patienten-Pinnwand')}<header class="kopf pw-titel"><h1>${symbol('pinnwand', { groesse: 26 })} Patienten-Pinnwand <span class="hint">${anzahl} Fälle</span></h1>
+    inhalt: `<header class="kopf pw-titel"><h1>${symbol('pinnwand', { groesse: 26 })} Patienten-Pinnwand <span class="hint">${anzahl} Fälle</span></h1>
 <div class="knopfreihe">
-  <a class="knopf klein${d.ansicht === 'horizontal' ? ' gewaehlt" aria-current="true' : ''}" href="/pinnwand?ansicht=horizontal${d.archiv ? '&archiv=1' : ''}" data-hilfe="pinnwand.horizontal" data-ansicht="horizontal">Horizontal</a>
-  <a class="knopf klein${d.ansicht === 'vertikal' ? ' gewaehlt" aria-current="true' : ''}" href="/pinnwand?ansicht=vertikal${d.archiv ? '&archiv=1' : ''}" data-hilfe="pinnwand.vertikal" data-ansicht="vertikal">Vertikal</a>
+  <a class="knopf klein${d.ansicht === 'horizontal' ? ' primaer' : ''}" href="/pinnwand?ansicht=horizontal${d.archiv ? '&archiv=1' : ''}" data-hilfe="pinnwand.horizontal" data-ansicht="horizontal">Horizontal</a>
+  <a class="knopf klein${d.ansicht === 'vertikal' ? ' primaer' : ''}" href="/pinnwand?ansicht=vertikal${d.archiv ? '&archiv=1' : ''}" data-hilfe="pinnwand.vertikal" data-ansicht="vertikal">Vertikal</a>
   <a class="knopf klein" href="/pinnwand?ansicht=${d.ansicht}${d.archiv ? '' : '&archiv=1'}" data-hilfe="pinnwand.archiv">${d.archiv ? 'Archiv ausblenden' : 'Archiv zeigen'}</a>
 </div></header>${meldungen(o)}
 <p class="hint nur-desktop">Karte ziehen = Phase wechseln. Weiter geht es nur, wenn die Daten des vorherigen Schritts vollständig sind; die Details der Karte zeigen, was fehlt. Zurück nur mit Grund (in den Details).</p>
@@ -68,7 +68,7 @@ export function fallNeuSeite(d: { patienten: PatientKurz[]; wellness: { id: stri
   return seite({
     titel: 'Neuer Fall', aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline,
     inhalt: formular({
-      pfad: [{ href: '/', text: 'Cockpit' }, { href: '/pinnwand', text: 'Pinnwand' }], titel: 'Neuer Fall', symbol: 'pinnwand', aktion: 'fall_anlegen', zurueck: '/pinnwand/neu', abbrechen: '/pinnwand',
+      pfad: [{ href: '/pinnwand', text: 'Pinnwand' }], titel: 'Neuer Fall', symbol: 'pinnwand', aktion: 'fall_anlegen', zurueck: '/pinnwand/neu', abbrechen: '/pinnwand',
       hilfe: 'pinnwand.neu.formular', knopf: 'Fall anlegen (Phase Anfrage)', knopfHilfe: 'pinnwand.neu.anlegen', oben: meldungen(o),
       felder: `<label>Patient<select name="id" required><option value="">bitte wählen …</option>${d.patienten.map((p) => `<option value="${p.id}">${esc(`${p.nachname}, ${p.vorname}`)} (${esc(p.patientennummer)})</option>`).join('')}</select></label>
   <p class="hint">Noch nicht in der Kartei? Erst unter <a href="/patienten/neu">Patienten › Neu</a> anlegen.</p>
@@ -103,7 +103,7 @@ export function fallSeite(d: { patient: Patient; details: FallDetails; verordnun
   const rechnungen = d.rechnungen.map((r) => `<li><span class="zeit">${datumText(r.datum)}</span><span>${esc(r.nummer ?? r.art)} · ${euroText(r.betrag)} <span class="chip ${r.status === 'bezahlt' ? 'preset19' : 'preset3'}">${esc(r.status)}</span></span></li>`).join('');
   return seite({
     titel: `Fall ${k.nummer} – ${name}`, aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }, { href: '/pinnwand', text: 'Pinnwand' }, { href: `/patienten/${p.id}`, text: name }], `Fall ${k.nummer}`)}
+    inhalt: `<p class="hint"><a href="/pinnwand">Pinnwand</a> › <a href="/patienten/${p.id}">${esc(name)}</a> › Fall ${k.nummer}</p>
 <div class="fall-kopf"><div>${fallKarte(k, { ziehbar: false })}</div>
   <div class="tafel"><h2>Patientenweg</h2><ol class="weg" data-hilfe="fall.weg-liste">${weg}</ol>
     ${form('phase', `<input type="hidden" name="fall_id" value="${k.fallId}"><label>Phase verschieben<select name="nach" data-hilfe="fall.phase">${phasenWahl}</select></label><label>Grund (Pflicht bei zurück)<input name="grund" maxlength="200"></label><button class="knopf klein" data-hilfe="fall.phase.setzen">Verschieben</button>`, { id: p.id, zurueck, klasse: 'formular zeile' })}

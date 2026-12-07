@@ -5,8 +5,7 @@
  * Datenbank – getrennt von den Patientendaten. Die Seite /rueckmeldungen sammelt sie ein.
  */
 import type { Rueckmeldung } from '../entwicklung/rueckmeldung.ts';
-import { knoepfeMitSymbol } from './knoepfe.ts';
-import { esc, pfadzeile, seite } from './layout.ts';
+import { esc, seite } from './layout.ts';
 import { datumZeitText } from '../format.ts';
 import { symbol } from './symbole.ts';
 
@@ -35,7 +34,7 @@ export function rueckmeldungenSeite(d: { liste: Rueckmeldung[]; status: string; 
   </article>`).join('');
   return seite({
     titel: 'Rückmeldungen', aktiv: 'hilfe', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `${pfadzeile([{ href: '/hilfe', text: 'Hilfe' }], 'Rückmeldungen')}<h1>${symbol('fahne', { groesse: 26 })} Rückmeldungen <span class="hint">${d.offen} offen</span></h1>
+    inhalt: `<p class="hint"><a href="/hilfe">Hilfe</a> › Rückmeldungen</p><h1>${symbol('fahne', { groesse: 26 })} Rückmeldungen <span class="hint">${d.offen} offen</span></h1>
 ${o.meldung ? `<p class="meldung ok" role="status">${symbol('haken', { groesse: 18 })} ${esc(o.meldung)}</p>` : ''}${o.fehler ? `<p class="meldung fehler" role="alert">${symbol('warnung', { groesse: 18 })} ${esc(o.fehler)}</p>` : ''}
 <p class="hint">Was Lilli und Christian über das kleine Fähnchen gemeldet haben. Die Rückmeldungen liegen in einer eigenen Entwicklungs-Datenbank, getrennt von den Patientendaten.</p>
 <form method="get" action="/rueckmeldungen" class="filter"><label>Stand<select name="status" data-auto-senden data-hilfe="rueckmeldungen.filter">${['offen', 'erledigt', 'alle'].map((s) => `<option value="${s}"${s === d.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><button class="knopf klein nur-ohne-js">anzeigen</button></form>
@@ -125,7 +124,7 @@ export const RUECKMELDUNG_SKRIPT = String.raw`
       '<div class="rm-werkzeuge"><button type="button" data-cmd="bold" title="Fett"><b>F</b></button><button type="button" data-cmd="italic" title="Kursiv"><i>K</i></button><button type="button" data-cmd="underline" title="Unterstrichen"><u>U</u></button><button type="button" data-cmd="insertUnorderedList" title="Aufzählung">•</button><button type="button" data-cmd="insertOrderedList" title="Nummerierung">1.</button></div>' +
       '<div class="rm-text-eingabe" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Was fällt auf?" data-platzhalter="Was fällt auf? Was würdest du anders machen?"></div>' +
       '<p class="rm-status hint" aria-live="polite"></p>' +
-      '${knoepfeMitSymbol('<div class="knopfreihe"><button type="button" class="knopf primaer" data-senden>Senden</button><button type="button" class="knopf" value="abbrechen" data-abbrechen>Abbrechen</button></div>')}</form>';
+      '<div class="knopfreihe"><button type="button" class="knopf primaer" data-senden>Senden</button><button type="button" class="knopf" value="abbrechen" data-abbrechen>Abbrechen</button></div></form>';
   }
   function oeffne(el) {
     if (!dialog) { dialog = document.createElement('dialog'); dialog.id = 'rmDialog'; dialog.className = 'rm-dialog'; document.body.appendChild(dialog);
@@ -154,7 +153,7 @@ export const RUECKMELDUNG_SKRIPT = String.raw`
       fassung: fassung(), umgebung: umgebung(), browser: navigator.userAgent, fenster: window.innerWidth + '×' + window.innerHeight,
     }) }).then(function (r) { return r.json(); }).then(function (a) {
       if (!a.ok) { st.textContent = a.fehler || 'Das hat nicht geklappt.'; return; }
-      dialog.querySelector('.rm-form').innerHTML = '<div class="rm-kopf"><strong>Danke!</strong></div><p>Rückmeldung Nr. ' + esc(a.id) + ' ist gespeichert. <a href="/rueckmeldungen">Alle Rückmeldungen</a></p>${knoepfeMitSymbol('<div class="knopfreihe"><button type="button" class="knopf primaer" data-abbrechen>Schließen</button></div>')}';
+      dialog.querySelector('.rm-form').innerHTML = '<div class="rm-kopf"><strong>Danke!</strong></div><p>Rückmeldung Nr. ' + esc(a.id) + ' ist gespeichert. <a href="/rueckmeldungen">Alle Rückmeldungen</a></p><div class="knopfreihe"><button type="button" class="knopf primaer" data-abbrechen>Schließen</button></div>';
     }).catch(function () { st.textContent = 'Keine Verbindung – bitte später noch einmal.'; });
   }
 })();

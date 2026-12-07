@@ -121,7 +121,7 @@ test('Oberfläche: „Neuer Patient“ mit Treffer führt zur Klärung; Symbol i
   const klaerung = await seite(`/patienten/${neu}/dubletten`);
   assert.match(klaerung, /<form method="post" action="\/patienten\/aktion" class="tafel formular dublette-paar" data-hilfe="dubletten.vergleich">/, 'Aufbau wie die Formulare');
   assert.match(klaerung, /<legend>Warum<\/legend>[\s\S]*<legend>Beide Patienten<\/legend>[\s\S]*<legend>Was an beiden hängt<\/legend>[\s\S]*<legend>Zusammenführen – welcher bleibt\?<\/legend>/);
-  assert.match(klaerung, /<button class="knopf primaer" name="aktion" value="dublette_zusammenfuehren" data-hilfe="dubletten.zusammenfuehren"><svg [^>]*>.*?<\/svg> Zusammenführen<\/button>\s*<button class="knopf" name="aktion" value="dublette_keine" data-hilfe="dubletten.keine">/);
+  assert.match(klaerung, /<button class="knopf primaer" name="aktion" value="dublette_zusammenfuehren" data-hilfe="dubletten.zusammenfuehren">Zusammenführen<\/button>\s*<button class="knopf" name="aktion" value="dublette_keine" data-hilfe="dubletten.keine">/);
   assert.match(klaerung, /<span class="chip dublette">gleiche Mailadresse: hanna@example.org<\/span><span class="chip dublette">gleicher Name<\/span>/);
   assert.match(klaerung, new RegExp(`<input type="radio" name="behalten" value="${a}" checked> ${pa.patientennummer}`), 'Vorschlag: A hat mehr Akte');
   assert.match(klaerung, new RegExp(`<button class="knopf warnend" form="dl-0-${neu}" data-hilfe="dubletten.loeschen">`), 'der neue ist leer – löschbar; der Knopf gehört zu einem eigenen kleinen Formular');

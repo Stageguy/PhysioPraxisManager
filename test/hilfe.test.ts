@@ -273,32 +273,6 @@ test('keine Erklärung ohne Element', () => {
   for (const k of Object.keys(HILFE)) assert.ok(benutzt.has(k), `Erklärung ohne Element: ${k}`);
 });
 
-test('Schaltflächen (W134): jeder Knopf auf jeder Seite trägt ein Symbol; das Hauptmenü steht überall, je Punkt mit Symbol', () => {
-  for (const html of seiten()) {
-    const titel = /<title>([^<]*)/.exec(html)![1];
-    for (const m of html.matchAll(/<(button|a|summary|span)\b[^>]*\bclass="(?:[^"]*\s)?knopf(?:\s[^"]*)?"[^>]*>([\s\S]*?)<\/\1>/g)) assert.ok(m[2]!.includes('<svg'), `${titel}: Knopf ohne Symbol – ${m[0].slice(0, 160)}`);
-    const menue = /<nav aria-label="Hauptmenü">([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
-    assert.equal((menue.match(/<a href="[^"]*" data-hilfe="menue\.\w+"[^>]*><svg /g) ?? []).length, 5, `${titel}: Hauptmenü mit fünf Punkten, jeder mit Symbol`);
-  }
-});
-
-test('Rückwege (W135): jede Seite außerhalb des Hauptmenüs hat die Pfadzeile mit „Zurück“ zur übergeordneten Seite', () => {
-  const imMenue = /^(TEST · )?(Praxis-Cockpit|Patienten|Preislisten|Hilfe – Praxis Lilli Nebel|Praxis Lilli Nebel – Verbindung)$/;
-  let mit = 0;
-  for (const html of seiten()) {
-    const titel = /<title>([^<]*)/.exec(html)![1]!;
-    const pfad = /<p class="pfadzeile"><a class="knopf klein" href="([^"]+)" data-hilfe="seite\.zurueck" aria-label="Zurück zu [^"]+"><svg [^>]*>.*?<\/svg> Zurück<\/a><span class="pfad">(.*?)<\/span><\/p>/.exec(html);
-    if (imMenue.test(titel)) { assert.ok(!pfad, `${titel}: steht im Hauptmenü, braucht keine Pfadzeile`); continue; }
-    assert.ok(pfad, `${titel}: Pfadzeile mit „Zurück“ fehlt`);
-    mit++;
-    // „Zurück“ führt zum letzten Schritt des Wegs, und der Weg beginnt an einer Seite des Hauptmenüs
-    const schritte = [...pfad[2]!.matchAll(/<a href="([^"]+)"/g)].map((m) => m[1]!);
-    assert.match(schritte[0]!, /^\/(patienten|preislisten|hilfe)?$/, `${titel}: der Weg beginnt im Hauptmenü`);
-    assert.ok(schritte.includes(pfad[1]!), `${titel}: „Zurück“ zeigt auf einen Schritt des Wegs`);
-  }
-  assert.ok(mit > 40, 'die Seitenliste deckt die Unterseiten ab');
-});
-
 test('jede Erklärung beantwortet alle fünf Fragen', () => {
   for (const [k, e] of Object.entries(HILFE)) {
     for (const f of ['loest_aus', 'bezug', 'aendert', 'ergebnis', 'rueckweg'] as const) assert.ok(e[f]?.trim(), `${k}: ${f} fehlt`);
@@ -309,21 +283,6 @@ test('das Hilfe-Skript ist gültiges JavaScript und bringt die Texte mit', () =>
   const code = hilfeSkript();
   assert.doesNotThrow(() => new Function(code));
   assert.match(code, /"kategorie\.patient"/);
-});
-
-test('Kurzhinweis beim Überfahren (W136): nur mit Maus (N38), nur an Schaltflächen, Text aus der Hilfe, übernimmt ein title-Attribut', () => {
-  const code = hilfeSkript();
-  const block = code.slice(code.indexOf('Kurzhinweis beim Überfahren'));
-  // Horcher, die beim Überfahren etwas einblenden, stehen hinter der Maus-Abfrage – sonst schluckt iOS den ersten Tipp
-  assert.match(block, /if \(window\.matchMedia && window\.matchMedia\('\(hover: hover\)'\)\.matches\) \{\s*document\.addEventListener\('mouseover'/);
-  assert.equal((code.match(/addEventListener\('mouseover'/g) ?? []).length, 1, 'genau ein mouseover-Horcher, und der hinter der Abfrage');
-  assert.match(block, /e\.titel/); assert.match(block, /e\.loest_aus/);
-  assert.match(block, /removeAttribute\('title'\)/, 'kein doppelter Hinweis (eigener und der des Browsers)');
-  assert.match(block, /height > 64/, 'große Kacheln beschriften sich selbst');
-  assert.match(block, /if \(offenFuer/, 'nicht über der offenen Erklärung');
-  const html = hilfeSeite({ wer: 'x', fassung: '0' });
-  assert.match(html, /\.tipp\{position:fixed;[^}]*pointer-events:none/);
-  assert.match(html, /@media \(hover:none\)\{\.tipp\{display:none\}\}/);
 });
 
 test('die Hilfeseite listet jede Erklärung mit Sprungmarke', () => {

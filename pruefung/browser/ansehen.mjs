@@ -38,8 +38,6 @@ for (const breite of auftrag.breiten ?? [1440]) {
     const antwort = await seite.goto(new URL(ansicht.pfad, auftrag.basis).href, { waitUntil: 'networkidle' });
     if (ansicht.warte) await seite.waitForSelector(ansicht.warte, { timeout: 30_000 });
     await seite.waitForTimeout(300);
-    // `ueberfahren`: mit der Maus über ein Element fahren und warten – zeigt Kurzhinweise (W136) und Hover-Zustände im Foto
-    if (ansicht.ueberfahren) { await seite.hover(ansicht.ueberfahren); await seite.waitForTimeout(900); }
     const messung = await seite.evaluate((auswahl) => {
       const doc = document.documentElement;
       const fenster = window.innerWidth;

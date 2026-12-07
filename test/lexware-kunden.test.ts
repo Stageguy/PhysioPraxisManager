@@ -117,7 +117,7 @@ test('Patientenliste bietet „Aus Lexware“; die Seite gruppiert nach dem Stan
   assert.match(html, /<form method="post" action="\/patienten\/aktion" class="lx-mehrere">[\s\S]{0,600}data-hilfe="lexware.anlegen-mehrere"/, 'Formular um die Gruppe „neu“');
   assert.match(html, /<input type="checkbox" name="kunde" value="1002" data-hilfe="lexware.auswahl">/);
   assert.match(html, /<input type="checkbox" name="kunde" value="1003" data-hilfe="lexware.auswahl">/, 'Firma mit Personenname wählbar');
-  assert.match(html, /<a class="knopf primaer" href="\/patienten\/neu\?lexware=1002" data-hilfe="lexware.anlegen"><svg [^>]*>.*?<\/svg> Als Patient anlegen<\/a>/);
+  assert.match(html, /<a class="knopf primaer" href="\/patienten\/neu\?lexware=1002" data-hilfe="lexware.anlegen">Als Patient anlegen<\/a>/);
   const s = await seite('/patienten/lexware?suche=bernd');
   assert.match(s, /id="lx-1002"/);
   assert.doesNotMatch(s, /id="lx-1001"/);

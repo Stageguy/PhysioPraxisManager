@@ -6,7 +6,7 @@
  */
 import type { PositionDetail, Position, Preisliste, QuelleKurz, Vorlage } from '../preise/preislisten.ts';
 import type { NeueQuelle, Pruefergebnis } from '../preise/quellen.ts';
-import { esc, pfadzeile, seite } from './layout.ts';
+import { esc, seite } from './layout.ts';
 import { datumText, euroText, preisText } from '../format.ts';
 import { heuteBerlin } from '../zeit.ts';
 import { preislistenFormular as form, meldungen, plusKachel, stift, type Rahmen } from './bausteine.ts';
@@ -26,7 +26,7 @@ const grundlage = (l: Preisliste) => (l.basis ? `Preisliste „${esc(l.basis.nam
 
 
 const kopfzeile = (titel: string, sym: Parameters<typeof symbol>[0] = 'euro', pfad = '') =>
-  `${pfadzeile([{ href: '/preislisten', text: 'Preislisten' }], pfad.replace(/^ › /, ''))}<h1>${symbol(sym, { groesse: 26 })} ${titel}</h1>`;
+  `<p class="hint"><a href="/preislisten">Preislisten</a>${pfad}</p><h1>${symbol(sym, { groesse: 26 })} ${titel}</h1>`;
 
 
 // ── Übersicht ───────────────────────────────────────────────────────────────
@@ -222,7 +222,7 @@ ${hakenAusMuster}
 ${fest ? '' : `<div class="knopfreihe nur-desktop editor-aktionen">
   ${form('freigeben', `<button class="knopf" data-hilfe="preisliste.freigeben">${symbol('freigabe', { groesse: 18 })} Freigeben</button>`, { id: l.id, zurueck: `/preislisten/${l.id}/bearbeiten` })}
   ${form('vorlage', `<input name="vorlage_name" placeholder="Name des Musters" maxlength="120" required data-hilfe="preisliste.vorlage-name"><button class="knopf" data-hilfe="preisliste.vorlage">Als Muster speichern</button>`, { id: l.id, zurueck: `/preislisten/${l.id}/bearbeiten`, klasse: 'inline vorlage-form' })}
-  ${form('loeschen', `<button class="knopf warnend" data-hilfe="preisliste.loeschen">${symbol('papierkorb', { groesse: 18 })} Löschen</button>`, { id: l.id, zurueck: `/preislisten/${l.id}/bearbeiten` })}
+  ${form('loeschen', `<button class="knopf warnend" data-hilfe="preisliste.loeschen">${symbol('kreuz', { groesse: 18 })} Löschen</button>`, { id: l.id, zurueck: `/preislisten/${l.id}/bearbeiten` })}
 </div>`}
 <p class="hint">Faktor und eigener Preis rechnen sich gegenseitig um (Grundlage: GKV-Preis). Mit „Aufrunden“ wird jeder eigene Preis auf den nächsten vollen Euro aufgerundet. Beim Speichern zählt der Preis; der Faktor wird daraus auf vier Stellen gerechnet.</p>`,
   });

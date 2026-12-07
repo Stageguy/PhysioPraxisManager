@@ -5,7 +5,7 @@
  */
 import { SEKTION_REIHE, SEKTIONEN, websiteBaustein, type Sektion, type Terminart } from '../kartei/terminarten.ts';
 import { formular, karteiFormular, meldungen, plusKachel, SEKTION_SYMBOL, sektionLegende, stift, type Rahmen } from './bausteine.ts';
-import { esc, pfadzeile, seite } from './layout.ts';
+import { esc, seite } from './layout.ts';
 import { symbol } from './symbole.ts';
 
 const ZURUECK = '/konfiguration/terminarten';
@@ -32,7 +32,7 @@ export function terminartFormularSeite(d: { terminart?: Terminart; sektion: Sekt
   return seite({
     titel, aktiv: 'hilfe', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline,
     inhalt: formular({
-      pfad: [{ href: '/', text: 'Cockpit' }, { href: '/konfiguration', text: 'Konfiguration' }, { href: ZURUECK, text: 'Terminarten' }], titel, symbol: 'kalender', aktion: 'terminart_speichern',
+      pfad: [{ href: '/konfiguration', text: 'Konfiguration' }, { href: ZURUECK, text: 'Terminarten' }], titel, symbol: 'kalender', aktion: 'terminart_speichern',
       zurueck: a ? `/konfiguration/terminarten/${a.id}` : `/konfiguration/terminarten/neu?sektion=${s}`, abbrechen: `${ZURUECK}#sektion-${s}`,
       hilfe: 'terminart.formular', knopf: a ? 'Speichern' : 'Anlegen', knopfHilfe: 'terminart.speichern', oben: meldungen(o),
       felder: `${a ? `<input type="hidden" name="terminart_id" value="${a.id}">` : `<input type="hidden" name="sektion" value="${s}">`}
@@ -62,7 +62,7 @@ export function terminartenSeite(d: { terminarten: Terminart[]; buchung?: { url:
   }).join('');
   return seite({
     titel: 'Terminarten', aktiv: 'hilfe', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }, { href: '/konfiguration', text: 'Konfiguration' }], 'Terminarten')}
+    inhalt: `<p class="hint"><a href="/konfiguration">Konfiguration</a> › Terminarten</p>
 <h1>${symbol('kalender', { groesse: 26 })} Terminarten für die Online-Anfrage <span class="hint">${aktive.length} aktiv</span></h1>${meldungen(o)}
 <p class="hint">Jede Kachel ist eine Wahl im Dropdown der Online-Terminanfrage: Kennung, Kurzbeschreibung (im Dropdown), Langbeschreibung (erscheint, sobald gewählt) und Dauer (für die Terminvorschläge). Nur Kacheln mit Haken „aktiv“ stehen im Dropdown. Farbe und Symbol der Sektion kehren im Kalender wieder.</p>
 ${sektionLegende()}
