@@ -1,7 +1,7 @@
 /**
  * Erklärungen per Rechtsklick – Muster aus mdr-Target-Search (public/js/hilfe.js).
  *
- * Kein Hover: ein Rechtsklick auf ein Element mit `data-hilfe="<schlüssel>"` öffnet eine Karte,
+ * Ein Rechtsklick auf ein Element mit `data-hilfe="<schlüssel>"` öffnet eine Karte,
  * die immer dieselben fünf Fragen beantwortet, in dieser Reihenfolge:
  *
  *   Löst aus – was passiert · Bezug – worauf es sich bezieht · Ändert – was gespeichert wird
@@ -11,6 +11,11 @@
  * einer Seite hat hier eine Erklärung, und keine Erklärung bleibt ohne Element.
  * Umschalt + Rechtsklick gibt das Browser-Menü. Tastatur: ? oder F1 auf einem fokussierten
  * Element. Handy und Tablet: lange drücken. Esc schließt. Alles am Stück: /hilfe.
+ *
+ * Kurzhinweis beim Überfahren (W136): über einer Schaltfläche erscheint nach kurzem Verweilen ein kleiner Hinweis –
+ * Titel und „Löst aus“ aus demselben Eintrag, also ohne zweite Textquelle. Er ersetzt die Erklärung nicht (die Karte
+ * mit den fünf Fragen bleibt beim Rechtsklick) und gilt nur für Schaltflächen, nicht für Kacheln und Felder.
+ * Nur mit Maus (N38): am Handy schluckte ein Horcher, der beim Überfahren etwas einblendet, den ersten Tipp.
  */
 import { KATEGORIEN } from '../mail/kategorien.ts';
 import { esc, seite } from './layout.ts';
@@ -119,6 +124,57 @@ const CLIENT = String.raw`
     druck = setTimeout(function () { zeige(el); }, 600);
   }, { passive: true });
   ['touchend', 'touchmove'].forEach(function (n) { document.addEventListener(n, function () { clearTimeout(druck); druck = null; }); });
+  // ── Kurzhinweis beim Überfahren (W136) ──
+  // Schaltfläche = bedienbares, kleines Element (Knopf, Link, Menüpunkt, „+“, Stift); große Kacheln beschriften sich selbst.
+  var tipp = null, tippFuer = null, tippZeit = null;
+  function schaltflaeche(t) {
+    var el = ziel(t); if (!el) return null;
+    var anker = el;
+    if (el.tagName === 'DETAILS') { // „+“-Menü: die Erklärung hängt am <details>, bedient wird sein <summary>
+      anker = t.closest('summary'); if (!anker || anker.parentNode !== el || el.open) return null;
+    } else if (!el.matches('a,button,summary,.knopf,label.haken,label.wahl-chip')) return null;
+    if (anker.tagName === 'SUMMARY' && anker.parentNode.open && !anker.classList.contains('knopf')) return null;
+    if (anker.getBoundingClientRect().height > 64) return null;
+    return { el: el, anker: anker };
+  }
+  function kurz(s) { s = String(s || ''); if (s.length <= 170) return s; s = s.slice(0, 170); return s.slice(0, s.lastIndexOf(' ')) + ' …'; }
+  function tippWeg() { clearTimeout(tippZeit); tippZeit = null; tippFuer = null; if (tipp) { tipp.className = 'tipp'; tipp.style.visibility = 'hidden'; } }
+  function tippZeigen(a) {
+    if (offenFuer || !document.body.contains(a.anker)) return;
+    var e = HILFE[a.el.getAttribute('data-hilfe')];
+    // Ein eigenes title-Attribut (z. B. warum ein Knopf gerade nicht geht) wandert in den Hinweis – sonst stünden zwei Hinweise übereinander
+    var eigen = a.anker.getAttribute('title');
+    if (eigen !== null) { a.anker.setAttribute('data-titel', eigen); a.anker.removeAttribute('title'); if (!a.anker.getAttribute('aria-label') && !a.anker.textContent.trim()) a.anker.setAttribute('aria-label', eigen); }
+    eigen = a.anker.getAttribute('data-titel') || '';
+    if (!e && !eigen) return;
+    var aus = a.anker.classList.contains('aus') || a.anker.getAttribute('aria-disabled') === 'true';
+    var titel = e ? e.titel : eigen;
+    var html = '<b>' + esc(titel) + '</b>' + (eigen && eigen !== titel ? '<i>' + esc(eigen) + '</i>' : '') + (e && !aus ? esc(kurz(e.loest_aus)) : '') + (e ? '<small>Rechtsklick: alle Einzelheiten</small>' : '');
+    if (!tipp) { tipp = document.createElement('div'); tipp.id = 'tipp'; tipp.setAttribute('role', 'tooltip'); document.body.appendChild(tipp); }
+    tipp.className = 'tipp'; tipp.style.visibility = 'visible'; tipp.innerHTML = html;
+    var r = a.anker.getBoundingClientRect(), b = tipp.offsetWidth, h = tipp.offsetHeight;
+    var links = Math.max(8, Math.min(r.left + r.width / 2 - b / 2, window.innerWidth - b - 8));
+    var oben = r.bottom + 8;
+    if (oben + h > window.innerHeight - 8) oben = Math.max(8, r.top - h - 14); // darüber, mit Abstand zum Rückmelde-Fähnchen an der Ecke
+    tipp.style.left = Math.round(links) + 'px'; tipp.style.top = Math.round(oben) + 'px';
+    tipp.className = 'tipp da';
+  }
+  if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+    document.addEventListener('mouseover', function (e) {
+      var a = e.target.closest ? schaltflaeche(e.target) : null;
+      if (!a) { tippWeg(); return; }
+      if (a.anker === tippFuer) return;
+      tippWeg(); tippFuer = a.anker;
+      tippZeit = setTimeout(function () { tippZeigen(a); }, 500);
+    });
+    document.addEventListener('focusin', function (e) {
+      var a = e.target.matches && e.target.matches(':focus-visible') ? schaltflaeche(e.target) : null;
+      if (a) { tippWeg(); tippFuer = a.anker; tippZeigen(a); }
+    });
+    ['mousedown', 'keydown', 'wheel', 'focusout', 'dragstart', 'contextmenu'].forEach(function (n) { document.addEventListener(n, tippWeg, true); });
+    window.addEventListener('scroll', tippWeg, true);
+    document.documentElement.addEventListener('mouseleave', tippWeg);
+  }
   document.addEventListener('DOMContentLoaded', function () {
     if (document.getElementById('hilfeListe')) return; // die Hilfeseite erklärt sich selbst
     var gesehen = false; try { gesehen = localStorage.getItem('hilfeGesehen') === '1'; } catch (x) { /* privat */ }
@@ -199,6 +255,8 @@ Antworten vor. <b>Entscheiden tust du.</b> Nichts geht an Patienten, ohne dass d
 <b>lange drücken</b>. Jede Erklärung beantwortet fünf Fragen: <i>Löst aus</i> (was passiert), <i>Bezug</i>
 (worauf), <i>Ändert</i> (was gespeichert wird), <i>Ergebnis</i> (wie es danach aussieht), <i>Rückweg</i>
 (wie man es zurücknimmt).</p>
+<p><b>Kurzhinweis:</b> Bleibst du am Rechner mit der Maus kurz über einer Schaltfläche stehen, sagt ein kleiner Hinweis, was sie tut.
+Die ausführliche Erklärung mit den fünf Fragen gibt es weiterhin per Rechtsklick. Am Handy gibt es keinen Kurzhinweis – dort lange drücken.</p>
 <p class="hint"><kbd>Esc</kbd> schließt die Erklärung. Tastatur: <kbd>?</kbd> oder <kbd>F1</kbd> auf einem
 ausgewählten Element. Umschalt + Rechtsklick öffnet das normale Browser-Menü.</p>
 <p><b>Etwas melden:</b> Am Rechner erscheint, wenn du mit der Maus über ein erklärtes Element fährst, an seiner Ecke ein winziges

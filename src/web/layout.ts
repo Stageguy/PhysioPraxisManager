@@ -5,23 +5,33 @@
 
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { umgebung } from '../umgebung.ts';
-import { symbol } from './symbole.ts';
+import { knoepfeMitSymbol } from './knoepfe.ts';
+import { symbol, type Symbol } from './symbole.ts';
 
-/** Was das Menü je Anfrage wissen muss – setzt der Server (roter Punkt bei neuen Preisgrundlagen) */
-export const menueStand = new AsyncLocalStorage<{ preislistenNeu: number }>();
+/**
+ * Was der Rahmen je Anfrage wissen muss – setzt der Server: der rote Punkt bei neuen Preisgrundlagen und, sobald der Zugang
+ * geprüft ist und ein Browser eine Seite verlangt, `rahmen` – damit auch eine Fehlermeldung als Seite mit Menü erscheint (W135).
+ */
+export const menueStand = new AsyncLocalStorage<{ preislistenNeu: number; rahmen?: { wer: string; fassung: string; zurueck: string } }>();
 
 export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 const CSS = `
-:root{--sek-rezept:#722e61;--sek-selbstzahler:#8a6440;--sek-wellness:#a8862e;--diagramm:#9a4a86;--bg:#faf7f9;--fg:#2b1f28;--grau:#6d5f68;--akzent:#722e61;--ok:#2e7d4f;--fehler:#b3261e;--karte:#fff;--rand:#e6dce3}
+:root{--brombeer:#722e61;--brombeer-tief:#4a1d3f;--gold:#b09460;--hellgold:#ebd89b;--knopf-text:#fffaf2;--warnrot:#9b2335;--warnrot-tief:#7a1a29;--sek-rezept:#722e61;--sek-selbstzahler:#8a6440;--sek-wellness:#a8862e;--diagramm:#9a4a86;--bg:#faf7f9;--fg:#2b1f28;--grau:#6d5f68;--akzent:#722e61;--ok:#2e7d4f;--fehler:#b3261e;--karte:#fff;--rand:#e6dce3}
 @media (prefers-color-scheme:dark){:root{--sek-rezept:#d9a6c9;--sek-selbstzahler:#d2ad85;--sek-wellness:#e6c977;--diagramm:#c45fab;--bg:#1b1519;--fg:#f1e9ee;--grau:#b3a5ae;--akzent:#d9a6c9;--ok:#7fd1a0;--fehler:#ff8a80;--karte:#271e24;--rand:#3d3038}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:24px 16px 72px}
-nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:20px}
-nav a{color:var(--akzent);text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid var(--rand);min-height:36px;display:inline-flex;align-items:center}
-nav a[aria-current]{background:var(--akzent);color:var(--bg);border-color:var(--akzent)}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+nav a{color:var(--knopf-text);background:var(--brombeer);text-decoration:none;padding:6px 14px;border-radius:999px;border:1.5px solid var(--gold);min-height:40px;display:inline-flex;gap:6px;align-items:center;transition:background-color .12s,border-color .12s}
+nav a .sym{color:var(--hellgold);vertical-align:0}
+nav a:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}
+nav a[aria-current]{background:var(--hellgold);color:var(--brombeer-tief);font-weight:600}
+nav a[aria-current] .sym{color:var(--brombeer)}
+/* Pfadzeile (W135): „Zurück“ zur übergeordneten Seite, dahinter der Weg vom Hauptmenü bis hierher */
+.pfadzeile{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;font-size:14px;color:var(--grau)}
+.pfadzeile .pfad{min-width:0;overflow-wrap:anywhere}
 h1{color:var(--akzent);font-size:24px;margin:0 0 4px}
 h2{font-size:19px;margin:28px 0 8px;color:var(--akzent)}
 h3{font-size:16px;margin:16px 0 4px}
@@ -68,7 +78,7 @@ kbd{font:inherit;font-size:.85em;padding:1px 5px;border:1px solid var(--rand);bo
   padding:12px 14px 10px;font-size:14px;line-height:1.45}
 .hilfe-kopf{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
 .hilfe-kopf strong{flex:1;min-width:0;font-size:15px}
-.hilfe-schliessen{background:none;border:none;font-size:22px;line-height:1;cursor:pointer;color:var(--grau);min-width:32px;min-height:32px}
+.hilfe-schliessen{display:grid;place-items:center;background:var(--brombeer);border:1.5px solid var(--gold);border-radius:50%;font-size:20px;line-height:1;cursor:pointer;color:var(--hellgold);width:32px;height:32px;padding:0;flex:none}.hilfe-schliessen:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}
 .hilfe-felder{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:0}
 .hilfe-felder dt{color:var(--grau);font-size:12px;text-transform:uppercase;letter-spacing:.03em;padding-top:2px}
 .hilfe-felder dd{margin:0}
@@ -135,11 +145,33 @@ a.kachel:hover,a.kachel:focus-visible{transform:translateY(-2px);box-shadow:0 6p
 h3{font-size:15px;margin:0 0 8px}
 .umbruch{overflow-wrap:anywhere}
 .js .nur-ohne-js{display:none}
-.knopf{font:inherit;font-size:15px;display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:44px;padding:8px 16px;
-  border-radius:10px;border:1px solid var(--rand);background:var(--karte);color:var(--fg);cursor:pointer}
-.knopf.klein{min-height:32px;padding:4px 10px;font-size:13px}
-.knopf.primaer{background:var(--akzent);border-color:var(--akzent);color:var(--bg);font-weight:600}
-.knopf.warnend{border-color:var(--fehler);color:var(--fehler)}
+/* Schaltflächen im Erscheinungsbild der Praxis (W134): rund, Brombeer, Rahmen und Symbol in Gold – überall dieselben vier Arten.
+   Standard · primaer (die eine Hauptaktion: Doppelring) · warnend (löscht, storniert: Weinrot) · gewaehlt (gewählte Ansicht: Gold gefüllt).
+   Überfahren ändert nur Farben (N38). Das Symbol setzt knoepfeMitSymbol() in ./knoepfe.ts. */
+.knopf{font:inherit;font-size:15px;line-height:1.25;display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;padding:8px 18px;
+  border-radius:999px;border:1.5px solid var(--gold);background:var(--brombeer);color:var(--knopf-text);cursor:pointer;text-decoration:none;
+  transition:background-color .12s,border-color .12s,box-shadow .12s}
+.knopf .sym{color:var(--hellgold);vertical-align:0}
+.knopf:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}
+.knopf:active{box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+.knopf.klein{min-height:34px;padding:4px 12px;font-size:13px;gap:6px}
+.knopf.nur-symbol{padding:0;width:44px}.knopf.klein.nur-symbol{width:34px}
+@media (hover:none){.knopf.klein{min-height:40px}.knopf.klein.nur-symbol{width:40px}}
+.knopf.primaer{font-weight:600;box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--gold)}
+.knopf.primaer:active{box-shadow:0 0 0 2px var(--bg),0 0 0 3.5px var(--gold),inset 0 2px 6px rgba(0,0,0,.4)}
+.karte .knopf.primaer,.tafel .knopf.primaer,.plus-popup .knopf.primaer,.meldung .knopf.primaer{--bg:var(--karte)}
+.knopf.warnend{background:var(--warnrot)}
+.knopf.warnend:hover{background:var(--warnrot-tief)}
+.knopf.gewaehlt,.knopf.gewaehlt:hover{background:var(--hellgold);color:var(--brombeer-tief);font-weight:600;border-color:var(--gold)}
+.knopf.gewaehlt .sym{color:var(--brombeer)}
+/* Kurzhinweis beim Überfahren (W136): was der Knopf tut – nur mit Maus; die Erklärung per Rechtsklick bleibt */
+.tipp{position:fixed;left:0;top:0;z-index:1250;max-width:min(300px,calc(100vw - 16px));padding:8px 12px;border-radius:12px;background:var(--brombeer-tief);color:var(--knopf-text);
+  border:1px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:13px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .12s}
+.tipp.da{opacity:1}
+.tipp b{display:block;color:var(--hellgold);margin-bottom:2px}
+.tipp i{display:block;font-style:normal;margin-bottom:2px}
+.tipp small{display:block;margin-top:4px;color:var(--hellgold);opacity:.85;font-size:11px}
+@media (hover:none){.tipp{display:none}}
 .knopf:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 .meldung{display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:10px;margin:12px 0}
 .meldung[hidden]{display:none}
@@ -148,8 +180,8 @@ h3{font-size:15px;margin:0 0 8px}
 .meldung.entwurf{align-items:flex-start}.meldung.entwurf>span{display:block;min-width:0}.meldung.entwurf .knopf{margin-top:8px}
 .entwurf-dialog{position:fixed;top:12vh;left:50%;transform:translateX(-50%);z-index:1300;margin:0;max-width:min(560px,calc(100vw - 24px))}.entwurf-dialog .knopfreihe form{display:inline}
 .meldung.abweichung{align-items:flex-start}.meldung.abweichung>span{display:block;min-width:0;overflow-wrap:anywhere}.meldung.abweichung form.inline{display:block;margin-top:8px}
-.schnell-kreise{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.schnell-kreise .kreis{width:56px;height:56px;border-radius:50%;border:2px solid var(--akzent);display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--akzent);text-decoration:none;background:var(--karte)}.schnell-kreise .kreis.aktiv,.schnell-kreise .kreis:hover{background:var(--akzent);color:var(--bg)}
-.knopf.aus{opacity:.45;cursor:not-allowed;pointer-events:none}
+.schnell-kreise{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.schnell-kreise .kreis{width:56px;height:56px;border-radius:50%;border:2px solid var(--gold);display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--knopf-text);text-decoration:none;background:var(--brombeer);transition:background-color .12s,border-color .12s}.schnell-kreise .kreis:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}.schnell-kreise .kreis.aktiv{background:var(--hellgold);color:var(--brombeer-tief)}
+.knopf.aus,.knopf.aus:hover{opacity:.45;cursor:not-allowed;background:var(--brombeer);border-color:var(--gold);box-shadow:none}
 .schnell-patient{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;margin:0 0 10px}.schnell-patient label{display:grid;gap:4px;font-size:13px;color:var(--grau);flex:1 1 220px;min-width:0}.schnell-patient label>span{display:inline}.schnell-patient input{font:inherit;padding:8px 10px;border:1px solid var(--rand);border-radius:8px;background:var(--bg);color:var(--fg);min-width:0}.schnell-fuer{display:inline-flex;gap:6px;align-items:center;font-size:14px}.schnell-fuer a{font-size:13px}
 .schnell-direkt>summary{list-style:none;display:inline-flex;cursor:pointer}.schnell-direkt>summary::-webkit-details-marker{display:none}.schnell-direkt .knopfreihe{margin:8px 0}.schnell-vorlage{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--grau);margin-top:10px}.schnell-vorlage textarea{font:14px/1.45 system-ui,sans-serif;color:var(--fg)}
 .meldung.fahrt{background:color-mix(in srgb,var(--grau) 10%,transparent);align-items:flex-start}.meldung.fahrt.jetzt{background:color-mix(in srgb,var(--ok) 16%,transparent);border:2px solid var(--ok)}.meldung.fahrt .knopf{margin:4px 4px 0 0}a.route{white-space:nowrap}
@@ -280,12 +312,12 @@ label.haken input{width:20px;height:20px;min-height:0;accent-color:var(--akzent)
 .chip.dublette{border:1px solid #e0a106;background:color-mix(in srgb,#e0a106 30%,var(--karte));color:var(--fg);white-space:normal}
 .pat-hinweise{margin:0;display:flex;gap:6px;flex-wrap:wrap}.marke.warn-marke{border-color:#ff9a2e;color:var(--fg)}
 .pat-kontakte{display:flex;gap:6px;flex-wrap:wrap}
-.pat-kontakt{display:inline-flex;gap:6px;align-items:center;min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--rand);color:var(--akzent);text-decoration:none;font-size:15px;max-width:100%}
+.pat-kontakt{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--gold);background:var(--brombeer);color:var(--knopf-text);text-decoration:none;font-size:15px;max-width:100%;transition:background-color .12s,border-color .12s}.pat-kontakt .sym{color:var(--hellgold);vertical-align:0}
 .pat-kontakt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-a.pat-kontakt:hover,a.pat-kontakt:focus-visible{background:color-mix(in srgb,var(--akzent) 10%,transparent)}
-.pat-kontakt.fehlt{color:var(--grau);border-style:dashed}
+a.pat-kontakt:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}
+.pat-kontakt.fehlt{color:var(--grau);background:none;border:1px dashed var(--rand)}.pat-kontakt.fehlt .sym{color:var(--grau)}
 .pat-fuss{margin:0;display:flex;gap:6px;flex-wrap:wrap;min-height:0}.pat-fuss:empty{display:none}.pat-fuss a.chip{text-decoration:none}
-.plus{position:relative;flex:none}.plus summary{list-style:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--akzent);color:var(--bg);font-size:26px;line-height:1;cursor:pointer}
+.plus{position:relative;flex:none}.plus summary{list-style:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--brombeer);border:1.5px solid var(--gold);color:var(--hellgold);font-size:26px;line-height:1;cursor:pointer;transition:background-color .12s,border-color .12s}.plus summary:hover,.plus[open] summary{background:var(--brombeer-tief);border-color:var(--hellgold)}
 .plus summary::-webkit-details-marker{display:none}
 .plus-menue{position:absolute;right:0;top:46px;z-index:20;display:grid;gap:2px;min-width:230px;background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:6px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
 .plus-menue a,.plus-menue .aus{display:flex;gap:8px;align-items:center;min-height:44px;padding:6px 10px;border-radius:8px;text-decoration:none;color:var(--fg)}
@@ -296,7 +328,7 @@ details.pat-abschnitt>summary{list-style:none;cursor:pointer;display:flex;align-
 details.pat-abschnitt>summary::after{content:'›';font-size:24px;line-height:1;color:var(--grau);transform:rotate(90deg);transition:transform .15s}details.pat-abschnitt:not([open])>summary::after{transform:none}details.pat-abschnitt[open]>summary{margin-bottom:10px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.wahl-chip{display:inline-flex;gap:6px;align-items:center;min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--rand);cursor:pointer;font-size:15px}
 .formular label.wahl-chip{flex-direction:row;color:var(--fg);font-size:15px;gap:6px}
-.wahl-chip:has(input:checked){background:var(--akzent);color:var(--bg);border-color:var(--akzent)}.wahl-chip input{accent-color:var(--akzent);min-height:0;width:18px;height:18px}
+.wahl-chip:has(input:checked){background:var(--brombeer);color:var(--knopf-text);border-color:var(--gold)}.wahl-chip input{accent-color:var(--akzent);min-height:0;width:18px;height:18px}
 .formular textarea{font:inherit;font-size:15px;color:var(--fg);background:var(--bg);border:1px solid var(--rand);border-radius:8px;padding:8px 10px}
 .formular .zwei{display:grid;grid-template-columns:1fr 1fr;gap:12px}.formular input.kurz{max-width:8em}
 .formular label,.formular .zwei>*{min-width:0}.formular select,.formular textarea{max-width:100%;width:100%;box-sizing:border-box}.formular label>select,.formular label>input,.formular label>textarea{min-width:0}
@@ -371,7 +403,7 @@ body.pdf-offen{overflow:hidden}
 a.plus-kachel:hover,a.plus-kachel:focus-visible,.plus-kachel summary:hover{background:color-mix(in srgb,var(--akzent) 12%,var(--karte))}
 details.plus-kachel{padding:0}.plus-kachel summary{list-style:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;flex:1;width:100%;min-height:120px;cursor:pointer;padding:12px;border-radius:12px}
 .plus-kachel summary::-webkit-details-marker{display:none}
-.plus-zeichen{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--akzent);color:var(--bg)}.plus-zeichen svg{width:30px;height:30px;display:block}
+.plus-zeichen{display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--brombeer);border:2px solid var(--gold);color:var(--hellgold)}.plus-zeichen svg{width:30px;height:30px;display:block}
 .plus summary svg{width:22px;height:22px;display:block}.plus.klein summary svg{width:18px;height:18px}
 .plus-text{font-size:15px;font-weight:600;text-align:center}
 details.plus-kachel[open]::before{content:"";position:fixed;inset:0;background:rgba(27,21,25,.38);z-index:1140}
@@ -382,7 +414,7 @@ details.plus-kachel[open]::before{content:"";position:fixed;inset:0;background:r
 .plus-menue form.inline{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 8px}
 .plus-menue form input:not([type]),.plus-menue form input[type=text],.plus-menue form select{font:inherit;font-size:14px;color:var(--fg);background:var(--bg);border:1px solid var(--rand);border-radius:8px;padding:4px 8px;min-height:32px;flex:1 1 120px}
 .rz,.tk,.tbk,.ta-kachel,.pk,.adr{position:relative}.rz .plus,.tk .plus{position:absolute;right:8px;top:8px}.rz.mit-plus>.rz-kopf,.tk.mit-plus>b{padding-right:36px}
-.kachel-stift{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--karte);border:1px solid var(--rand);color:var(--akzent);opacity:0;transition:opacity .12s;z-index:2}
+.kachel-stift{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--brombeer);border:1.5px solid var(--gold);color:var(--hellgold);opacity:0;transition:opacity .12s,background-color .12s;z-index:2}.kachel-stift:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}.kachel-stift .sym{vertical-align:0}
 article:hover>.kachel-stift,article:focus-within>.kachel-stift,.kachel-stift:focus-visible{opacity:1}
 @media (hover:none){.kachel-stift{opacity:1}}
 .im-fenster nav,.im-fenster footer,.im-fenster .testband,.im-fenster .hilfe-hinweis,.im-fenster .rueckmeldung-knopf,.im-fenster .pfadzeile{display:none}.im-fenster main{padding:12px 16px 32px;max-width:none}.im-fenster h1{font-size:20px}
@@ -410,7 +442,7 @@ table.regelzeiten td:nth-child(3){white-space:nowrap}details.regelzeiten-liste>s
 .rz-kopf{display:flex;gap:8px;align-items:center;color:var(--akzent);flex-wrap:wrap}.rz-kopf b{color:var(--fg);flex:1;min-width:0;overflow-wrap:anywhere}
 .rz-patient{font-size:15px}.rz-marken{margin:0;display:flex;gap:6px;flex-wrap:wrap}.rz-marken a.marke{text-decoration:none}
 /* Rechnungsseite, Konfiguration, Kalender */
-.kopf-kalender{margin-left:auto;display:inline-flex;gap:4px;align-items:center;color:var(--akzent);text-decoration:none;font-size:18px;font-weight:400}
+.kopf-kalender{margin-left:auto;font-weight:400}
 .konfig-link{margin-left:12px;display:inline-flex;gap:4px;align-items:center}
 .re-kopf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:8px}.re-kopf h2{font-size:16px;margin:0 0 6px}.re-kopf p{margin:0}
 .rp-liste{display:grid;gap:8px}
@@ -419,7 +451,7 @@ table.regelzeiten td:nth-child(3){white-space:nowrap}details.regelzeiten-liste>s
 .rp-edit{grid-column:6}.rp-edit summary{list-style:none;cursor:pointer}.rp-edit summary::-webkit-details-marker{display:none}.rp-edit[open]{grid-column:1/-1}.rp-edit[open] .formular{margin-top:8px}
 .rp.neu,.tb.neu,.tbk.neu{display:block;border-style:dashed}.rp.neu summary,.tb.neu summary,.tbk.neu summary{cursor:pointer;display:flex;gap:8px;align-items:center;min-height:36px;list-style:none;color:var(--akzent)}
 .rp.neu summary::-webkit-details-marker,.tb.neu summary::-webkit-details-marker,.tbk.neu summary::-webkit-details-marker{display:none}.rp.neu .formular,.tb.neu .formular,.tbk.neu .formular{margin-top:8px}
-.rp-plus{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--akzent);color:var(--bg);font-size:20px}
+.rp-plus{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--brombeer);border:1.5px solid var(--gold);color:var(--hellgold);font-size:20px;line-height:1}
 .re-summen{display:flex;gap:16px;justify-content:flex-end;align-items:baseline;margin:10px 0 4px;font-variant-numeric:tabular-nums}.re-summen b{font-size:20px}
 .tb-liste,.tbk-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .tb,.tbk{background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -441,7 +473,7 @@ table.regelzeiten td:nth-child(3){white-space:nowrap}details.regelzeiten-liste>s
 .kal-termin.pause{border-left-color:#1e5fb3;color:#1e5fb3;background:color-mix(in srgb,#1e5fb3 8%,var(--karte))}.kal-termin.pause b{color:#1e5fb3}
 details.pause-feld{padding:0;border:0;background:none;margin:0 0 6px;display:block;min-height:0}details.pause-feld>summary{min-height:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:2px;padding:6px 10px;text-align:left;border-radius:10px;margin:0;cursor:pointer}.kal.tag details.pause-feld>summary{flex-direction:row;align-items:center;gap:12px;flex-wrap:wrap}
 .mk-e.pause{border-left-color:#1e5fb3;color:#1e5fb3}.mk-e.pause small{color:#1e5fb3}.mk-l.pause{border-color:#1e5fb3;background:color-mix(in srgb,#1e5fb3 18%,transparent)}
-.kal-aktionen{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.kal-aktionen a{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--akzent);text-decoration:none;min-height:28px;padding:0 8px;border:1px solid var(--rand);border-radius:999px}
+.kal-aktionen{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}.kal-aktionen a{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:var(--knopf-text);background:var(--brombeer);text-decoration:none;min-height:28px;padding:0 10px;border:1.5px solid var(--gold);border-radius:999px}.kal-aktionen a:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}.kal-aktionen a .sym{color:var(--hellgold)}
 .freie-zeile{margin:-4px 0 10px;font-size:14px}.freie-zeile a{font-weight:600}
 .mk-kopfzeile{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:8px 0}.mk-zaehler-reihe{display:flex;gap:14px;flex-wrap:wrap}.mk-zaehler{white-space:nowrap}.mk-zaehler b{font-size:18px}
 .mk-legende{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:13px}.mk-legende .legende{margin:0}.mk-l{display:inline-flex;align-items:center;gap:4px}.mk-l::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid var(--rand);background:var(--karte)}
@@ -449,7 +481,7 @@ details.pause-feld{padding:0;border:0;background:none;margin:0 0 6px;display:blo
 .mk-namen{margin-left:auto}.mk-suche{margin:8px 0}
 .mk-panel{background:var(--karte);border:1px solid var(--rand);border-radius:12px;padding:10px 12px;margin:8px 0 12px}.mk-panel header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px}.mk-panel header b{flex:1}
 .mk-woche{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}.mk-wtag{display:flex;flex-direction:column;gap:4px;font-size:13px}.mk-wtag b{font-size:13px}
-.mk-zeit{display:inline-flex;justify-content:center;align-items:center;padding:4px 6px;border-radius:8px;background:color-mix(in srgb,#1f7a3f 14%,var(--karte));color:#1f7a3f;text-decoration:none;font-weight:600;min-height:32px}
+.mk-zeit{display:inline-flex;justify-content:center;align-items:center;padding:4px 6px;border-radius:999px;background:color-mix(in srgb,#1f7a3f 14%,var(--karte));color:#1f7a3f;text-decoration:none;font-weight:600;min-height:32px}
 .mk-wochentage{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:8px}.mk-wt{font-size:12px;color:var(--grau);text-align:center}
 .mk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:4px}
 .mk-tag{position:relative;display:flex;flex-direction:column;gap:2px;min-height:118px;padding:6px;border:2px solid var(--rand);border-radius:10px;background:var(--karte);color:var(--fg);text-decoration:none;font-size:12px;min-width:0}
@@ -494,7 +526,7 @@ table.oeffnungszeiten input[type=time]{min-height:34px;width:112px}table.oeffnun
 .rm-kopf{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.rm-kopf strong{display:inline-flex;gap:6px;align-items:center;font-size:17px;color:var(--akzent)}.rm-kopf .hilfe-schliessen{margin-left:auto}
 .rm-bild{max-width:100%;max-height:40vh;object-fit:contain;border:1px solid var(--rand);border-radius:10px;background:var(--bg)}
 .rm-art{display:flex;gap:8px}
-.rm-werkzeuge{display:flex;gap:4px}.rm-werkzeuge button{font:inherit;min-width:36px;min-height:32px;border:1px solid var(--rand);border-radius:6px;background:var(--bg);color:var(--fg);cursor:pointer}
+.rm-werkzeuge{display:flex;gap:4px}.rm-werkzeuge button{font:inherit;min-width:36px;min-height:32px;border:1.5px solid var(--gold);border-radius:999px;background:var(--brombeer);color:var(--knopf-text);cursor:pointer}.rm-werkzeuge button:hover{background:var(--brombeer-tief);border-color:var(--hellgold)}
 .rm-text-eingabe{min-height:120px;max-height:40vh;overflow:auto;padding:10px 12px;border:1px solid var(--rand);border-radius:8px;background:var(--bg);font-size:15px;line-height:1.5}
 .rm-text-eingabe:empty::before{content:attr(data-platzhalter);color:var(--grau)}
 .rm-status:empty{display:none}
@@ -508,11 +540,47 @@ table.oeffnungszeiten input[type=time]{min-height:34px;width:112px}table.oeffnun
 @media (max-width:640px){.rm-inhalt{grid-template-columns:1fr}}
 `;
 
+/**
+ * Fehlerseite (W135): „Diesen Patienten gibt es nicht“, „Nicht gefunden“ oder ein interner Fehler standen als nackter Text
+ * im Fenster – ohne Menü und ohne Weg zurück. Jetzt im Rahmen: Hauptmenü, die Meldung, „Zurück“ (woher man kam; im
+ * Seitenfenster schließt es das Fenster) und „Zum Cockpit“.
+ */
+export function fehlerSeite(status: number, text: string, o: { wer: string; fassung: string; zurueck: string }): string {
+  const titel = status === 404 ? 'Das gibt es hier nicht' : status === 403 ? 'Das geht so nicht' : 'Das hat nicht geklappt';
+  return seite({
+    titel, aktiv: null, wer: o.wer, fassung: o.fassung,
+    inhalt: `<h1>${symbol('warnung', { groesse: 26 })} ${titel}</h1>
+<p class="meldung fehler" role="alert">${symbol('warnung', { groesse: 18 })} ${esc(text)}</p>
+<p class="hint">${status >= 500 ? 'Bitte noch einmal versuchen. Passiert es wieder: Christian Bescheid geben.' : 'Vielleicht ist der Link veraltet oder der Eintrag wurde inzwischen geändert.'}</p>
+<div class="knopfreihe"><a class="knopf primaer" href="${esc(o.zurueck)}" data-abbrechen data-hilfe="seite.zurueck">Zurück</a><a class="knopf" href="/" data-hilfe="menue.cockpit">${symbol('cockpit', { groesse: 18 })} Zum Cockpit</a></div>`,
+  });
+}
+
 export type Menuepunkt = 'cockpit' | 'patienten' | 'status' | 'preislisten' | 'hilfe';
+
+/** Das Hauptmenü – auf jeder Seite, auch auf Fehlerseiten (W135); das Cockpit ist die Startseite */
+const MENUE: [Menuepunkt, string, string, Symbol][] = [
+  ['cockpit', '/', 'Cockpit', 'cockpit'], ['patienten', '/patienten', 'Patienten', 'patient'], ['status', '/status', 'Status', 'puls'],
+  ['preislisten', '/preislisten', 'Preislisten', 'euro'], ['hilfe', '/hilfe', 'Hilfe', 'hilfe'],
+];
+
+/** Ein Schritt im Weg vom Hauptmenü zur Seite */
+export interface Pfadschritt { href: string; text: string; hilfe?: string }
+
+/**
+ * Pfadzeile (W135): vorn „Zurück“ als Schaltfläche zur übergeordneten Seite, dahinter der Weg vom Hauptmenü bis hierher.
+ * Jede Seite, die nicht selbst im Hauptmenü steht, trägt sie – so kommt man immer eine Ebene zurück und mit dem Menü
+ * darüber nach Hause. Im Seitenfenster ist sie ausgeblendet (dort schließt „Schließen“ bzw. „Abbrechen“). `hier` ist HTML.
+ */
+export const pfadzeile = (pfad: Pfadschritt[], hier: string): string => {
+  const eltern = pfad[pfad.length - 1]!;
+  return `<p class="pfadzeile"><a class="knopf klein" href="${esc(eltern.href)}" data-hilfe="seite.zurueck" aria-label="Zurück zu ${esc(eltern.text)}">Zurück</a><span class="pfad">${pfad.map((p) => `<a href="${esc(p.href)}"${p.hilfe ? ` data-hilfe="${p.hilfe}"` : ''}>${esc(p.text)}</a> › `).join('')}${hier}</span></p>`;
+};
 
 export function seite(o: {
   titel: string;
-  aktiv: Menuepunkt;
+  /** Welcher Punkt des Hauptmenüs gewählt ist; `null` auf Seiten außerhalb (Fehlerseite) */
+  aktiv: Menuepunkt | null;
   inhalt: string;
   wer: string;
   fassung: string;
@@ -522,11 +590,11 @@ export function seite(o: {
   breit?: boolean;
 }): string {
   const neu = menueStand.getStore()?.preislistenNeu ?? 0;
-  const menue = ([['cockpit', '/', 'Cockpit'], ['patienten', '/patienten', 'Patienten'], ['status', '/status', 'Status'], ['preislisten', '/preislisten', 'Preislisten'], ['hilfe', '/hilfe', 'Hilfe']] as const)
-    .map(([key, href, text]) => {
+  const menue = MENUE
+    .map(([key, href, text, sym]) => {
       const punkt = key === 'preislisten' && neu
         ? `<span class="menue-punkt" data-hilfe="menue.preislisten-neu" role="status" aria-label="${neu} neue Preisgrundlage(n)">${neu}</span>` : '';
-      return `<a href="${href}" data-hilfe="menue.${key}"${o.aktiv === key ? ' aria-current="page"' : ''}>${text}${punkt}</a>`;
+      return `<a href="${href}" data-hilfe="menue.${key}"${o.aktiv === key ? ' aria-current="page"' : ''}>${symbol(sym, { groesse: 18 })}${text}${punkt}</a>`;
     })
     .join('');
   const skript = o.skriptInline !== undefined ? `<script>${o.skriptInline}</script>` : '<script src="/hilfe.js"></script><script src="/praxis.js"></script><script src="/rueckmeldung.js"></script>';
@@ -536,12 +604,12 @@ export function seite(o: {
 <style>${CSS}</style></head><body>${umgebung() === 'test'
   ? '<div class="testband" role="note" data-hilfe="umgebung.test" tabindex="0">TESTUMGEBUNG – erfundene Patienten · Mails nur an Testadressen · Termine im Kalender „Praxis-Test“</div>'
   : ''}<main${o.breit ? ' class="breit"' : ''}>
-<nav aria-label="Menü">${menue}</nav>
-${o.inhalt}
+<nav aria-label="Hauptmenü">${menue}</nav>
+${knoepfeMitSymbol(o.inhalt)}
 <footer>Angemeldet als ${esc(o.wer)} · PhysioPraxisManager ${esc(o.fassung)}</footer>
 </main>
 <aside class="pdf-fenster" id="pdf-fenster" hidden aria-label="Seitenfenster">
-  <header>${symbol('rechnung', { groesse: 18 })}<b id="pdf-titel"></b><a id="pdf-oeffnen" class="knopf klein" href="#" data-hilfe="pdf.oeffnen">Öffnen</a><button type="button" class="knopf klein" id="pdf-schliessen" data-hilfe="pdf.schliessen">${symbol('kreuz', { groesse: 16 })} Schließen</button></header>
+  <header>${symbol('rechnung', { groesse: 18 })}<b id="pdf-titel"></b><a id="pdf-oeffnen" class="knopf klein" href="#" data-hilfe="pdf.oeffnen">${symbol('extern', { groesse: 16 })} Öffnen</a><button type="button" class="knopf klein" id="pdf-schliessen" data-hilfe="pdf.schliessen">${symbol('kreuz', { groesse: 16 })} Schließen</button></header>
   <iframe id="pdf-rahmen" title="Seitenfenster" src="about:blank"></iframe>
 </aside>
 ${skript}

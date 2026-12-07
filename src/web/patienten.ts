@@ -13,7 +13,7 @@ import { VORLAGEN } from '../nachrichten/vorlagen.ts';
 import { SEKTION_REIHE, SEKTIONEN, type Terminart } from '../kartei/terminarten.ts';
 import { rezeptKachel, serieKachel, serienPlus } from './rezepte.ts';
 import { routeHtml } from './cockpit.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { datumText, datumZeitText, euroText, zeitText } from '../format.ts';
 import { datumBerlin, heuteBerlin, zeitBerlin } from '../zeit.ts';
 import { formular, karteiFormular as form, meldungen, PLUS_ZEICHEN, plusKachel, plusMenue, stift, type Rahmen } from './bausteine.ts';
@@ -94,7 +94,7 @@ export function listeSeite(d: { patienten: PatientKurz[]; suche: string; archiv?
     : d.dublettenAnzahl ? `<a class="knopf" href="/patienten?dubletten=1" data-hilfe="patienten.dubletten">${symbol('dublette', { groesse: 18 })} ${d.dublettenAnzahl} mögliche Dublette${d.dublettenAnzahl > 1 ? 'n' : ''}</a>` : '';
   return seite({
     titel, aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<h1>${symbol(d.nurDubletten ? 'dublette' : 'patient', { groesse: 26 })} ${titel}</h1>${meldungen(o)}
+    inhalt: `${d.archiv || d.nurDubletten ? pfadzeile([{ href: '/patienten', text: 'Patienten' }], d.archiv ? 'Archiv' : 'Mögliche Dubletten') : ''}<h1>${symbol(d.nurDubletten ? 'dublette' : 'patient', { groesse: 26 })} ${titel}</h1>${meldungen(o)}
 <form method="get" action="${d.archiv ? '/patienten/archiv' : '/patienten'}" class="filter patienten-filter">${d.nurDubletten ? '<input type="hidden" name="dubletten" value="1">' : ''}
   <label class="suche">Suchen<input type="search" name="suche" value="${esc(d.suche)}" placeholder="Name, Nummer, Telefon oder Mail" data-hilfe="patienten.suche" autocomplete="off"></label>
   <button class="knopf">Suchen</button>
@@ -153,7 +153,7 @@ export function lexwareKundenSeite(d: LexwareKundenDaten, o: Rahmen): string {
   const zahl = d.kunden.length;
   return seite({
     titel: 'Patienten – aus Lexware', aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/patienten">Patienten</a> › Aus Lexware</p><h1>${symbol('euro', { groesse: 26 })} Kunden aus Lexware</h1>${meldungen(o)}
+    inhalt: `${pfadzeile([{ href: '/patienten', text: 'Patienten' }], 'Aus Lexware')}<h1>${symbol('euro', { groesse: 26 })} Kunden aus Lexware</h1>${meldungen(o)}
 ${d.fehler ? `<p class="meldung fehler" role="alert">${symbol('warnung', { groesse: 18 })} ${esc(d.fehler)}</p>` : ''}
 <form method="get" action="/patienten/lexware" class="filter patienten-filter">
   <label class="suche">Suchen<input type="search" name="suche" value="${esc(d.suche)}" placeholder="Name, Firma, Kundennummer, Ort oder Mail" data-hilfe="lexware.suche" autocomplete="off"></label>
@@ -450,13 +450,13 @@ export function patientSeite(d: PatientSeiteDaten, o: Rahmen & { vorwahl?: { vor
 </details>`;
   return seite({
     titel: name(p), aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/patienten">Patienten</a> › ${esc(name(p))}</p>${meldungen(o)}
+    inhalt: `${pfadzeile([{ href: '/patienten', text: 'Patienten' }], esc(name(p)))}${meldungen(o)}
 ${p.dubletten ? `<p class="meldung dublette" data-hilfe="patient.dubletten-hinweis">${symbol('dublette', { groesse: 20 })}<span><b>Möglicherweise gibt es diesen Patienten schon.</b> Termine, Behandlungen, Rezepte und Rechnungen gehen erst, wenn das geklärt ist. <a class="knopf klein" href="/patienten/${p.id}/dubletten" data-fenster="Dublette klären">Jetzt klären</a></span></p>` : ''}
 ${kachel(p, { kopf: true })}
 <div class="knopfreihe pat-aktionen">
   <a class="knopf primaer" href="/patienten/${p.id}/akte" data-hilfe="patient.akte">${symbol('protokoll', { groesse: 18 })} Akte / Behandlungsverlauf</a>
   <a class="knopf" href="/patienten/${p.id}/neu/behandlung" data-hilfe="plus.behandlung">${symbol('haken', { groesse: 18 })} Behandlung erfassen</a>
-  <a class="knopf" href="/patienten/${p.id}/bearbeiten" data-fenster="Stammdaten bearbeiten" data-hilfe="patient.stammdaten">${symbol('patient', { groesse: 18 })} Stammdaten bearbeiten</a>
+  <a class="knopf" href="/patienten/${p.id}/bearbeiten" data-fenster="Stammdaten bearbeiten" data-hilfe="patient.stammdaten">${symbol('stift', { groesse: 18 })} Stammdaten bearbeiten</a>
   ${form('anruf', `<input type="hidden" name="kontakt_id" value="${p.telefon?.id ?? ''}"><button class="knopf" data-hilfe="verlauf.anruf-vermerken">${symbol('telefon', { groesse: 18 })} Anruf vermerken</button>`, { id: p.id, zurueck })}
 </div>
 <p class="hint pat-stand" data-hilfe="patient.stand" tabindex="0">Nummer ${esc(p.patientennummer)} · Abrechnung ${esc(p.abrechnungsmodus)}${p.lexwareKundennummer ? ` · Lexware ${esc(p.lexwareKundennummer)}` : ''} · Preisliste: ${p.preislisteGilt ? `Es gilt: ${esc(p.preislisteGilt.name)}${p.preislisteGilt.standard && !p.preisliste ? ' (Standard)' : ''}` : 'keine Standard-Preisliste – bitte unter Preislisten eine setzen'}${p.exchangeKontaktId ? ' · im Postfach als Kontakt' : ''}</p>
@@ -532,7 +532,7 @@ export function akteSeite(d: AkteDaten, o: Rahmen): string {
   </section>`).join('');
   return seite({
     titel: `Akte – ${name(p)}`, aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/patienten">Patienten</a> › <a href="/patienten/${p.id}">${esc(name(p))}</a> › Akte</p>
+    inhalt: `${pfadzeile([{ href: '/patienten', text: 'Patienten' }, { href: `/patienten/${p.id}`, text: name(p) }], 'Akte')}
 <h1>${symbol('protokoll', { groesse: 26 })} Akte ${esc(name(p))} <span class="hint">${esc(p.patientennummer)}</span></h1>${meldungen(o)}
 <p class="hint">Behandlungsdokumentation nach § 630f BGB. Einträge werden nicht geändert oder gelöscht – jedes Öffnen dieser Seite steht im Protokoll.</p>
 <div class="knopfreihe"><a class="knopf primaer" href="/patienten/${p.id}/neu/behandlung" data-hilfe="akte.neu">${symbol('haken', { groesse: 18 })} Behandlung erfassen</a>
@@ -543,7 +543,7 @@ ${faelle || '<p class="leer">Die Akte ist noch leer – mit „Behandlung erfass
 
 // ── „+“-Aktionen ────────────────────────────────────────────────────────────
 export const kopfzeile = (p: Patient, titel: string, sym: Symbol) =>
-  `<p class="hint"><a href="/patienten">Patienten</a> › <a href="/patienten/${p.id}">${esc(name(p))}</a> › ${esc(titel)}</p><h1>${symbol(sym, { groesse: 26 })} ${esc(titel)} <span class="hint">${esc(name(p))}</span></h1>`;
+  `${pfadzeile([{ href: '/patienten', text: 'Patienten' }, { href: `/patienten/${p.id}`, text: name(p) }], esc(titel))}<h1>${symbol(sym, { groesse: 26 })} ${esc(titel)} <span class="hint">${esc(name(p))}</span></h1>`;
 
 /** Auswahl aller Terminarten, je Sektion eine Gruppe; inaktive sind gekennzeichnet (für Lilli intern wählbar) */
 export const terminartOptionen = (arten: Terminart[], gewaehlt?: string | null) => SEKTION_REIHE.map((s) => {
@@ -731,7 +731,7 @@ export function dublettenSeite(d: DublettenDaten, o: Rahmen): string {
   };
   return seite({
     titel: `Dublette klären – ${name(p)}`, aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline,
-    inhalt: `<p class="hint pfadzeile"><a href="/patienten">Patienten</a> › <a href="/patienten/${p.id}">${esc(name(p))}</a> › Dublette klären</p>
+    inhalt: `${pfadzeile([{ href: '/patienten', text: 'Patienten' }, { href: `/patienten/${p.id}`, text: name(p) }], 'Dublette klären')}
 <h1>${symbol('dublette', { groesse: 26 })} Dublette klären</h1>${meldungen(o)}
 ${d.kandidaten.length ? `<p class="hint">${d.kandidaten.length === 1 ? 'Ein Patient passt' : `${d.kandidaten.length} Patienten passen`} zu ${esc(name(p))} (${esc(p.patientennummer)}). Je Kandidat: warum, beide nebeneinander, was an beiden hängt – dann die Entscheidung.</p>
 ${d.kandidaten.map(paar).join('')}` : `<p class="leer">Keine ungeklärte Dublette für ${esc(p.patientennummer)}.</p><p><a class="knopf" href="/patienten/${p.id}" data-abbrechen>Zur Patientenseite</a></p>`}`,

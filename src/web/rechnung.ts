@@ -7,7 +7,7 @@ import type { Textbaustein } from '../kartei/konfiguration.ts';
 import type { Patient, WellnessLeistung } from '../kartei/patienten.ts';
 import { ART_TEXT, STATUS_TEXT, type Rechnung } from '../kartei/rechnungen.ts';
 import type { NummernKonflikt } from '../kartei/lexware-rechnungen.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { datumText, euroText, preisText } from '../format.ts';
 import { datumBerlin, heuteBerlin } from '../zeit.ts';
 import { meldungen, type Rahmen } from './bausteine.ts';
@@ -116,8 +116,7 @@ export function rechnungSeite(d: RechnungSeiteDaten, o: Rahmen & { /** nach dem 
   })();
   return seite({
     titel: `Rechnung ${r.nummer ?? '(Entwurf)'} – ${name}`, aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/patienten">Patienten</a> › <a href="/patienten/${p.id}#rechnungen">${esc(name)}</a> › Rechnung ${esc(r.nummer ?? `Entwurf Nr. ${r.id}`)}
-  <a class="nur-desktop konfig-link" href="/konfiguration" data-hilfe="konfiguration.link">${symbol('protokoll', { groesse: 14 })} Konfiguration</a></p>
+    inhalt: `${pfadzeile([{ href: '/patienten', text: 'Patienten' }, { href: `/patienten/${p.id}#rechnungen`, text: name }], `Rechnung ${esc(r.nummer ?? `Entwurf Nr. ${r.id}`)} <a class="nur-desktop konfig-link" href="/konfiguration" data-hilfe="konfiguration.link">${symbol('regler', { groesse: 14 })} Konfiguration</a>`)}
 <header class="kopf"><h1>${symbol('euro', { groesse: 26 })} ${esc(ART_TEXT[r.art] ?? 'Rechnung')} ${r.nummer ? esc(r.nummer) : ''} ${statusChip(r.status)}</h1></header>
 ${abweichung}${entwurfBlock}${dialog}
 ${r.quelle === 'lexware' ? `<p class="meldung ok">${symbol('rechnung', { groesse: 18 })} Aus Lexware übernommen – Positionen, Rezept und Behandlung liegen hier nicht vor; die Datei ist die Rechnung${r.lexware.pdfName ? `: <a href="${zurueck}/pdf" data-pdf="${esc(r.nummer ?? r.lexware.pdfName)}">${esc(r.lexware.pdfName)}</a>` : ''}.</p>` : ''}

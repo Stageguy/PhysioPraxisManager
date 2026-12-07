@@ -7,7 +7,7 @@ import { FREIE_TAG_ART_TEXT, WOCHENTAG_KURZ, type FreieTageDaten } from '../kart
 import { REGELZEIT_QUELLE_TEXT, type Regelzeit } from '../kartei/regelzeiten.ts';
 import { oeffnungszeitenJeTag, oeffnungszeitenLesen, wochentag, type OeffnungsTag } from '../anfragen/slots.ts';
 import { datumText } from '../format.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { formular, karteiFormular, meldungen, plusKachel, stift, type Rahmen } from './bausteine.ts';
 import { symbol } from './symbole.ts';
 
@@ -119,7 +119,7 @@ export function textbausteinFormularSeite(b: Textbaustein | undefined, o: Rahmen
   return seite({
     titel, aktiv: 'hilfe', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline,
     inhalt: formular({
-      pfad: [{ href: '/konfiguration', text: 'Konfiguration' }], titel, symbol: 'protokoll', aktion: 'textbaustein_speichern',
+      pfad: [{ href: '/', text: 'Cockpit' }, { href: '/konfiguration', text: 'Konfiguration' }], titel, symbol: 'protokoll', aktion: 'textbaustein_speichern',
       zurueck: b ? `/konfiguration/textbausteine/${b.id}` : '/konfiguration/textbausteine/neu', abbrechen: '/konfiguration',
       hilfe: 'textbaustein.formular', knopf: b ? 'Speichern' : 'Anlegen', knopfHilfe: 'textbaustein.speichern', oben: meldungen(o),
       felder: `${b ? `<input type="hidden" name="textbaustein_id" value="${b.id}">` : ''}
@@ -142,7 +142,7 @@ export function konfigurationSeite(d: { textbausteine: Textbaustein[]; einstellu
   const ku = d.einstellungen.kleinunternehmer === 'ja';
   return seite({
     titel: 'Konfiguration', aktiv: 'hilfe', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<h1>${symbol('protokoll', { groesse: 26 })} Konfiguration</h1>${meldungen(o)}
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }], 'Konfiguration')}<h1>${symbol('regler', { groesse: 26 })} Konfiguration</h1>${meldungen(o)}
 <p class="hint">Was Lilli selbst festlegt: Texte auf Rechnungen, Steuer-Einstellung, Preislisten, Wellness-Katalog. Diese Seite ist für den Rechner gedacht.</p>
 <div class="knopfreihe">
   <a class="knopf" href="/preislisten" data-hilfe="konfiguration.preislisten">${symbol('euro', { groesse: 18 })} Preislisten</a>

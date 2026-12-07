@@ -131,7 +131,7 @@ test('Klick 2 „Versenden“ per Mail (W122): Entwurf in Outlook mit PDF und Gi
   let html = await seite(`/patienten/${pid}/rechnungen/${rid}?entwurf=1`);
   assert.match(html, /<dialog open class="rm-dialog entwurf-dialog" data-hilfe="rechnung.entwurf-dialog">/);
   assert.match(html, /<div class="meldung ok entwurf" data-hilfe="rechnung.entwurf" tabindex="0">/);
-  assert.match(html, /<button class="knopf" data-hilfe="rechnung.entwurf-ok">OK – später in Outlook<\/button>/);
+  assert.match(html, /<button class="knopf" data-hilfe="rechnung.entwurf-ok"><svg [^>]*>.*?<\/svg> OK – später in Outlook<\/button>/);
   assert.ok(!html.includes('data-hilfe="rechnung.versenden"'), 'kein zweiter Entwurf');
   assert.ok(!html.includes('message://'), 'kein Apple-Mail-Sprung – ein Entwurf hat noch keine Message-ID');
   assert.ok(!html.includes('name="status_aktion" value="versendet"'), 'kein Vermerk von Hand, solange der Entwurf wartet');

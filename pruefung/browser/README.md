@@ -17,6 +17,7 @@ ausgeschlossen).
 
 Weitere Auftragsfelder: `"beruehrung": true` stellt ein Handy nach (Touch, keine Maus – `(hover: none)`),
 `"zaehlen": "<Selektor>"` zählt passende Elemente je Seite (`gezaehlt` im Bericht; auch je Ansicht),
-`"tabelle": "<Selektor>"` vermisst eine Tabelle. Der Bericht nennt je Seite, ob `hover` oder `none` galt.
+`"tabelle": "<Selektor>"` vermisst eine Tabelle, `"ueberfahren": "<Selektor>"` (je Ansicht) fährt vor dem Foto mit der Maus über ein
+Element und wartet kurz – so zeigt das Foto den Kurzhinweis (W136) bzw. den Hover-Zustand. Der Bericht nennt je Seite, ob `hover` oder `none` galt.
 Die iOS-Eigenheit, einen Tipp bei Hover-Änderungen zu schlucken (N38), hat nur das echte iPhone –
 der Prüfbrowser zeigt nur, was unter `(hover: none)` erscheint.

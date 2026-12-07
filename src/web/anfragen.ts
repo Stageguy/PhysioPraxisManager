@@ -10,7 +10,7 @@ import { heuteBerlin } from '../zeit.ts';
 import { aktionsFormular, chip, formular, meldungen, plusKachel, sektionMarke, type Rahmen } from './bausteine.ts';
 import type { Terminart } from '../kartei/terminarten.ts';
 import { terminartOptionen } from './patienten.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { symbol, type Symbol } from './symbole.ts';
 
 const QUELLE_SYMBOL: Record<string, Symbol> = { mail: 'email', website: 'website', buchung: 'buchung', whatsapp: 'whatsapp', telefon: 'telefon', hand: 'protokoll' };
@@ -30,10 +30,10 @@ function kachel(a: Anfrage): string {
 }
 
 export function anfragenSeite(d: { anfragen: Anfrage[]; filter: AnfragenFilter; stand: { neu: number; vorgeschlagen: number }; terminarten: Terminart[] }, o: Rahmen): string {
-  const filter = (f: AnfragenFilter, text: string) => `<a class="knopf klein${d.filter === f ? ' primaer' : ''}" href="/anfragen?filter=${f}" data-hilfe="anfragen.filter">${text}</a>`;
+  const filter = (f: AnfragenFilter, text: string) => `<a class="knopf klein${d.filter === f ? ' gewaehlt" aria-current="true' : ''}" href="/anfragen?filter=${f}" data-hilfe="anfragen.filter">${text}</a>`;
   return seite({
     titel: 'Terminanfragen', aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/">Cockpit</a> › Terminanfragen</p>
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }], 'Terminanfragen')}
 <h1>${symbol('anfrage', { groesse: 26 })} Terminanfragen <span class="hint">${d.stand.neu} neu · ${d.stand.vorgeschlagen} mit Vorschlag</span></h1>${meldungen(o)}
 <div class="knopfreihe">${filter('offen', 'Offen')}${filter('bestaetigt', 'Termin steht')}${filter('erledigt', 'Erledigt')}${filter('alle', 'Alle')}</div>
 <div class="an-raster">${plusKachel({ text: 'Anfrage von Hand', hilfe: 'anfragen.neu', href: '/anfragen/neu' })}${d.anfragen.map(kachel).join('')}</div>
@@ -91,7 +91,7 @@ export function anfrageSeite(d: AnfrageSeiteDaten, o: Rahmen): string {
     : `<div class="knopfreihe" data-hilfe="anfrage.status">${a.terminId && a.patient ? `<a class="knopf klein" href="/patienten/${a.patient.id}#termine" data-hilfe="anfrage.termin">${symbol('kalender', { groesse: 16 })} Zum Termin</a>` : ''}${form('wieder_oeffnen', '<button class="knopf klein">Wieder öffnen</button>', { id: a.id, zurueck })}</div>`;
   return seite({
     titel: `Anfrage ${a.id}`, aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/">Cockpit</a> › <a href="/anfragen">Terminanfragen</a> › Anfrage ${a.id}</p>
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }, { href: '/anfragen', text: 'Terminanfragen' }], `Anfrage ${a.id}`)}
 <h1>${symbol(QUELLE_SYMBOL[a.quelle] ?? 'anfrage', { groesse: 26 })} ${esc(a.absenderName ?? a.absenderAdresse ?? a.absenderTelefon ?? 'Anfrage')} ${statusChip(a)}</h1>${meldungen(o)}
 <p class="hint">${esc(QUELLE_TEXT[a.quelle])} · ${esc(ANLIEGEN_TEXT[a.anliegen])} · eingegangen ${datumZeitText(a.eingegangenAm, { jahr: true })}${a.absenderAdresse ? ` · ${esc(a.absenderAdresse)}` : ''}${a.absenderTelefon ? ` · ${esc(a.absenderTelefon)}` : ''}</p>
 <div class="an-spalten">

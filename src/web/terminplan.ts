@@ -12,7 +12,7 @@ import { wochentag } from '../anfragen/slots.ts';
 import { datumText, datumZeitText, zeitText } from '../format.ts';
 import { datumBerlin, tagPlus, zeitBerlin } from '../zeit.ts';
 import { formular, meldungen, sektionLegende, type Rahmen } from './bausteine.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { name, terminartOptionen } from './patienten.ts';
 import { symbol } from './symbole.ts';
 
@@ -87,14 +87,14 @@ export function monatSeite(d: MonatSeiteDaten, o: Rahmen): string {
     : '<span class="hint">–</span>'}</div>`).join('')}</div></section>` : '';
   return seite({
     titel: 'Kalender – Monat', aktiv: 'cockpit', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<header class="kopf pw-titel"><h1>${symbol('kalender', { groesse: 26 })} ${d.patient ? 'Neuer Termin' : 'Kalender'} <span class="hint">${MONATE[plan.monat - 1]} ${plan.jahr}</span></h1>
+    inhalt: `${pfadzeile(d.patient ? [{ href: '/patienten', text: 'Patienten' }, { href: `/patienten/${d.patient.id}#termine`, text: d.patient.name }] : [{ href: '/', text: 'Cockpit' }], d.patient ? 'Neuer Termin' : 'Kalender')}<header class="kopf pw-titel"><h1>${symbol('kalender', { groesse: 26 })} ${d.patient ? 'Neuer Termin' : 'Kalender'} <span class="hint">${MONATE[plan.monat - 1]} ${plan.jahr}</span></h1>
 <div class="knopfreihe">
   <a class="knopf klein" href="${kalenderLink({ ...basis, monat: vor, ...sucheParam })}" data-hilfe="kalender.zurueck">‹ zurück</a>
   <a class="knopf klein" href="${kalenderLink({ ...basis, monat: plan.heute.slice(0, 7), ...sucheParam })}" data-hilfe="kalender.heute">Heute</a>
   <a class="knopf klein" href="${kalenderLink({ ...basis, monat: nach, ...sucheParam })}" data-hilfe="kalender.weiter">weiter ›</a>
   <a class="knopf klein" href="${kalenderLink({ ...basis, ansicht: 'tag', tag: plan.heute })}" data-hilfe="kalender.ansicht-tag">Tag</a>
   <a class="knopf klein" href="${kalenderLink({ ...basis, ansicht: 'woche', tag: plan.heute })}" data-hilfe="kalender.ansicht-woche">Woche</a>
-  <a class="knopf klein primaer" href="${kalenderLink({ ...basis, monat: monatParam })}" data-hilfe="kalender.ansicht-monat">Monat</a>
+  <a class="knopf klein gewaehlt" aria-current="true" href="${kalenderLink({ ...basis, monat: monatParam })}" data-hilfe="kalender.ansicht-monat">Monat</a>
 </div></header>${meldungen(o)}
 ${d.patient ? `<p class="meldung ok" data-hilfe="kalender.patient-kontext">${symbol('patient', { groesse: 18 })}<span>Termin für <b>${esc(d.patient.name)}</b>: eine freie Zeit anklicken – im Suchfenster oder in der Tagesansicht. <a href="/patienten/${d.patient.id}#termine">Abbrechen</a></span></p>` : ''}
 ${plan.fehler ? `<p class="warn">${esc(plan.fehler)}</p>` : ''}
@@ -119,7 +119,7 @@ export function terminWahlSeite(d: { patienten: PatientKurz[]; terminarten: Term
   return seite({
     titel: 'Termin anlegen', aktiv: 'cockpit', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline,
     inhalt: formular({
-      pfad: [{ href: '/kalender?ansicht=monat', text: 'Kalender' }], titel: 'Termin anlegen', symbol: 'kalender', aktion: 'termin_anlegen', zurueck: '/kalender/termin', abbrechen: zurueckTag,
+      pfad: [{ href: '/', text: 'Cockpit' }, { href: '/kalender?ansicht=monat', text: 'Kalender' }], titel: 'Termin anlegen', symbol: 'kalender', aktion: 'termin_anlegen', zurueck: '/kalender/termin', abbrechen: zurueckTag,
       hilfe: 'termin.wahl.formular', knopf: 'Termin anlegen', knopfHilfe: 'termin.anlegen', oben: meldungen(o),
       felder: `<label>Patient<select name="id" required data-hilfe="termin.wahl.patient"><option value="">bitte wählen …</option>${d.patienten.map((p) => `<option value="${p.id}">${esc(`${p.nachname}, ${p.vorname}`)} (${esc(p.patientennummer)})</option>`).join('')}</select></label>
   <p class="hint">Noch nicht in der Kartei? Erst unter <a href="/patienten/neu">Patienten › „+“</a> anlegen.</p>

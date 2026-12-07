@@ -5,7 +5,7 @@
  */
 import type { NeuAktionDaten, RezepteDaten } from '../kartei/dienst.ts';
 import { VERORDNUNG_ARTEN, type Patient, type Serie, type VerordnungKurz, type WellnessLeistung } from '../kartei/patienten.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { datumText, euroText } from '../format.ts';
 import { heuteBerlin } from '../zeit.ts';
 import { karteiFormular as form, meldungen, plusKachel, plusMenue, popupLinks } from './bausteine.ts';
@@ -70,7 +70,7 @@ export function rezepteSeite(d: RezepteDaten, o: { wer: string; fassung: string;
   const kacheln = [...d.verordnungen.map((v) => rezeptKachel(v, { mitPatient: true, zurueck })), ...d.serien.map((s) => serieKachel(s, { mitPatient: true, zurueck }))];
   return seite({
     titel: 'Rezepte', aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<h1>${symbol('rezept', { groesse: 26 })} Rezepte und Behandlungsserien</h1>${meldungen(o)}
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }], 'Rezepte')}<h1>${symbol('rezept', { groesse: 26 })} Rezepte und Behandlungsserien</h1>${meldungen(o)}
 <form method="get" action="/rezepte" class="filter">
   <label>Anzeigen<select name="filter" data-auto-senden data-hilfe="rezepte.filter"><option value="aktiv"${d.filter === 'aktiv' ? ' selected' : ''}>nur aktive</option><option value="alle"${d.filter === 'alle' ? ' selected' : ''}>alle</option></select></label>
   <button class="knopf klein nur-ohne-js">anzeigen</button>
@@ -91,7 +91,7 @@ export function wellnessSeite(liste: WellnessLeistung[], o: { wer: string; fassu
   </tr>`).join('');
   return seite({
     titel: 'Wellness-Katalog', aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/rezepte">Rezepte</a> › Wellness-Katalog</p><h1>${symbol('wellness', { groesse: 26 })} Wellness-Katalog</h1>${meldungen(o)}
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }, { href: '/rezepte', text: 'Rezepte' }], 'Wellness-Katalog')}<h1>${symbol('wellness', { groesse: 26 })} Wellness-Katalog</h1>${meldungen(o)}
 <p class="hint">Leistungen ohne Krankheitsbezug – nicht aus der GKV-Liste, immer mit 19 % Umsatzsteuer und nie mit Heilbehandlung auf einer Rechnung gemischt. Preise und Dauer legt Lilli fest (Frage 10, E9).</p>
 ${liste.length ? `<div class="tabelle"><table><thead><tr><th>Kürzel</th><th>Leistung</th><th class="zahlspalte">Minuten</th><th class="zahlspalte">Preis</th><th></th></tr></thead><tbody>${zeilen}</tbody></table></div>` : '<p class="leer">Noch keine Wellness-Leistung – unten die erste anlegen.</p>'}
 <h2>Leistung anlegen oder ändern</h2>
@@ -111,7 +111,7 @@ export function serieNeuSeite(d: NeuAktionDaten, grundlage: 'direktzugang' | 'pr
   const name = `${p.vorname} ${p.nachname}`;
   return seite({
     titel, aktiv: 'patienten', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline,
-    inhalt: `<p class="hint"><a href="/patienten">Patienten</a> › <a href="/patienten/${p.id}">${esc(name)}</a> › ${titel}</p><h1>${symbol(wellness ? 'wellness' : 'freigabe', { groesse: 26 })} ${titel} <span class="hint">${esc(name)}</span></h1>${meldungen(o)}
+    inhalt: `${pfadzeile([{ href: '/patienten', text: 'Patienten' }, { href: `/patienten/${p.id}`, text: name }], titel)}<h1>${symbol(wellness ? 'wellness' : 'freigabe', { groesse: 26 })} ${titel} <span class="hint">${esc(name)}</span></h1>${meldungen(o)}
 ${wellness && !d.wellness.length ? `<p class="meldung fehler">${symbol('warnung', { groesse: 18 })} Der Wellness-Katalog ist leer – erst unter <a href="/rezepte/wellness">Wellness-Katalog</a> eine Leistung anlegen.</p>` : ''}
 <form method="post" action="/patienten/aktion" class="tafel formular" data-hilfe="${wellness ? 'serie.wellness.formular' : 'serie.direktzugang.formular'}">
   <input type="hidden" name="aktion" value="serie_anlegen"><input type="hidden" name="id" value="${p.id}"><input type="hidden" name="zurueck" value="${pfad}"><input type="hidden" name="grundlage" value="${grundlage}">

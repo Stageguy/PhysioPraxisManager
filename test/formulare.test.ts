@@ -38,14 +38,14 @@ test('Neuer Patient und Stammdaten bearbeiten teilen sich die Personfelder; Anle
   const neu = await seite('/patienten/neu');
   assert.match(neu, /<form method="post" action="\/patienten\/aktion" class="tafel formular" data-hilfe="patient.neu.formular">/);
   assert.match(neu, /<fieldset><legend>Person<\/legend>[\s\S]*name="geburtsname"[\s\S]*name="kommunikationshilfe"[\s\S]*name="beruf_belastung"[\s\S]*name="notiz"/);
-  assert.match(neu, /<a class="knopf" href="\/patienten" data-abbrechen data-hilfe="formular.abbrechen">Abbrechen<\/a>/);
+  assert.match(neu, /<a class="knopf" href="\/patienten" data-abbrechen data-hilfe="formular.abbrechen"><svg [^>]*>.*?<\/svg> Abbrechen<\/a>/);
   const html = await seite(`/patienten/${pid}/bearbeiten`);
   assert.match(html, /data-hilfe="patient.bearbeiten.formular"/);
   assert.match(html, /<input type="hidden" name="aktion" value="stammdaten"><input type="hidden" name="id" value="\d+"><input type="hidden" name="zurueck" value="\/patienten\/\d+\/bearbeiten">/);
   assert.match(html, /name="vorname" value="Fiona"[\s\S]*name="geburtsname" value="Alt"[\s\S]*<textarea name="notiz" rows="2">Erste Notiz<\/textarea>/, 'Anlegen hat alle Felder übernommen');
   assert.match(html, /<select name="preisliste_id" data-hilfe="patient.preisliste">[\s\S]*<select name="rechnungsversand"/);
-  assert.match(html, /<button class="knopf warnend" name="aktion" value="archivieren" data-hilfe="patient.archivieren">Archivieren<\/button>/);
-  assert.match(html, new RegExp(`<a class="knopf" href="/patienten/${pid}" data-abbrechen data-hilfe="formular.abbrechen">Abbrechen</a>`));
+  assert.match(html, /<button class="knopf warnend" name="aktion" value="archivieren" data-hilfe="patient.archivieren"><svg [^>]*>.*?<\/svg> Archivieren<\/button>/);
+  assert.match(html, new RegExp(`<a class="knopf" href="/patienten/${pid}" data-abbrechen data-hilfe="formular.abbrechen"><svg [^>]*>.*?</svg> Abbrechen</a>`));
   assert.equal(ziel(await post({ aktion: 'stammdaten', id: pid, vorname: 'Fiona', nachname: 'Formular', notiz: 'Zweite Notiz', zurueck: `/patienten/${pid}/bearbeiten` })), `/patienten/${pid}?meldung=Stammdaten gespeichert.`);
   assert.match(await seite(`/patienten/${pid}/bearbeiten`), /<textarea name="notiz" rows="2">Zweite Notiz<\/textarea>/);
   assert.match(ziel(await post({ aktion: 'stammdaten', id: pid, vorname: '', nachname: 'Formular', zurueck: `/patienten/${pid}/bearbeiten` })), new RegExp(`^/patienten/${pid}/bearbeiten\\?fehler=`), 'Fehler bleibt auf der Formularseite');
@@ -66,7 +66,7 @@ test('Termin bearbeiten: Formular wie „Neuer Termin“ mit Werten; Ändern ver
   const html = await seite(`/patienten/${pid}/termine/${tid}/bearbeiten`);
   assert.match(html, /<h1>[\s\S]*Termin bearbeiten/);
   assert.match(html, new RegExp(`<input type="hidden" name="aktion" value="termin_aendern">[\\s\\S]*<input type="hidden" name="termin_id" value="${tid}">[\\s\\S]*name="datum" required value="${morgen}"[\\s\\S]*name="zeit" required value="09:00"[\\s\\S]*name="dauer_min" value="30"`));
-  assert.match(html, /<button class="knopf primaer" data-hilfe="termin.aendern">Termin speichern<\/button>/);
+  assert.match(html, /<button class="knopf primaer" data-hilfe="termin.aendern"><svg [^>]*>.*?<\/svg> Termin speichern<\/button>/);
   const r = await post({ aktion: 'termin_aendern', id: pid, termin_id: tid, datum: morgen, zeit: '10:15', dauer_min: '45', art: 'erstgespraech', zurueck: `/patienten/${pid}/termine/${tid}/bearbeiten` });
   assert.match(ziel(r), new RegExp(`^/patienten/${pid}\\?meldung=Termin geändert\\.`));
   const t1 = (await terminLesen(db, pid, tid))!;
@@ -83,7 +83,7 @@ test('Neue Rechnung als Formularseite; Terminart und Textbaustein: eine Seite f�
   assert.match(re, /<input type="hidden" name="aktion" value="rechnung_neu">[\s\S]*<fieldset data-hilfe="rechnung.neu.art">[\s\S]*value="heilbehandlung_steuerfrei" checked[\s\S]*value="wellness_19"/);
   const neu = await seite('/konfiguration/terminarten/neu?sektion=wellness');
   assert.match(neu, /<input type="hidden" name="aktion" value="terminart_speichern">[\s\S]*<input type="hidden" name="sektion" value="wellness">[\s\S]*name="dauer_min" value="30"/);
-  assert.match(neu, /<a class="knopf" href="\/konfiguration\/terminarten#sektion-wellness" data-abbrechen data-hilfe="formular.abbrechen">Abbrechen<\/a>/);
+  assert.match(neu, /<a class="knopf" href="\/konfiguration\/terminarten#sektion-wellness" data-abbrechen data-hilfe="formular.abbrechen"><svg [^>]*>.*?<\/svg> Abbrechen<\/a>/);
   assert.match(await seite('/konfiguration/terminarten/neu?sektion=unsinn'), /name="sektion" value="rezept"/, 'unbekannte Sektion → Rezept');
   const ta = await seite('/konfiguration/terminarten/1');
   assert.match(ta, /<input type="hidden" name="terminart_id" value="1">[\s\S]*name="kurz" value="[^"]+" required/);
