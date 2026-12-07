@@ -5,7 +5,7 @@
  */
 import type { Quelle, Rechnungsstand } from '../cockpit/daten.ts';
 import { STAENDE, type Auswertung, type Filter, type Rechnung } from '../rechnungen/dashboard.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { datumText, euroText } from '../format.ts';
 import { symbol } from './symbole.ts';
 
@@ -146,7 +146,7 @@ export function dashboardSeite(d: DashboardDaten, o: { wer: string; fassung: str
 
   return seite({
     titel: 'Rechnungs-Dashboard', aktiv: 'cockpit', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/">Cockpit</a> › Finanzen</p>
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }], 'Rechnungs-Dashboard')}
 <h1>${symbol('rechnung', { groesse: 26 })} Rechnungs-Dashboard</h1>
 ${o.meldung ? `<p class="meldung ok" role="status">${symbol('haken', { groesse: 18 })} ${esc(o.meldung)}</p>` : ''}
 ${o.fehler ? `<p class="meldung fehler" role="alert">${symbol('warnung', { groesse: 18 })} ${esc(o.fehler)}</p>` : ''}
@@ -185,7 +185,7 @@ export function rechnungSeite(r: KachelRechnung, o: { wer: string; fassung: stri
 
   return seite({
     titel: 'Rechnung', aktiv: 'cockpit', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/">Cockpit</a> › <a href="/finanzen/rechnungen" data-hilfe="rechnung.zurueck">Rechnungs-Dashboard</a></p>
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }, { href: '/finanzen/rechnungen', text: 'Rechnungs-Dashboard', hilfe: 'rechnung.zurueck' }], 'Rechnung')}
 <h1 class="umbruch">${esc(r.dateiname ?? 'Rechnung.pdf')}</h1>
 ${o.meldung ? `<p class="meldung ok" role="status">${symbol('haken', { groesse: 18 })} ${esc(o.meldung)}</p>` : ''}
 ${o.fehler ? `<p class="meldung fehler" role="alert">${symbol('warnung', { groesse: 18 })} ${esc(o.fehler)}</p>` : ''}

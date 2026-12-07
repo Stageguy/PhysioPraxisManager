@@ -7,8 +7,11 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { umgebung } from '../umgebung.ts';
 import { symbol } from './symbole.ts';
 
-/** Was das Menü je Anfrage wissen muss – setzt der Server (roter Punkt bei neuen Preisgrundlagen) */
-export const menueStand = new AsyncLocalStorage<{ preislistenNeu: number }>();
+/**
+ * Was der Rahmen je Anfrage wissen muss – setzt der Server: der rote Punkt bei neuen Preisgrundlagen und, sobald der Zugang
+ * geprüft ist und ein Browser eine Seite verlangt, `rahmen` – damit auch eine Fehlermeldung als Seite mit Menü erscheint (W135).
+ */
+export const menueStand = new AsyncLocalStorage<{ preislistenNeu: number; rahmen?: { wer: string; fassung: string; zurueck: string } }>();
 
 export const esc = (s: string): string =>
   s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -22,6 +25,9 @@ main{max-width:760px;margin:0 auto;padding:24px 16px 72px}
 nav{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:20px}
 nav a{color:var(--akzent);text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid var(--rand);min-height:36px;display:inline-flex;align-items:center}
 nav a[aria-current]{background:var(--akzent);color:var(--bg);border-color:var(--akzent)}
+/* Pfadzeile (W135): „Zurück“ zur übergeordneten Seite, dahinter der Weg vom Hauptmenü bis hierher */
+.pfadzeile{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px;font-size:14px;color:var(--grau)}
+.pfadzeile .pfad{min-width:0;overflow-wrap:anywhere}
 h1{color:var(--akzent);font-size:24px;margin:0 0 4px}
 h2{font-size:19px;margin:28px 0 8px;color:var(--akzent)}
 h3{font-size:16px;margin:16px 0 4px}
@@ -140,6 +146,14 @@ h3{font-size:15px;margin:0 0 8px}
 .knopf.klein{min-height:32px;padding:4px 10px;font-size:13px}
 .knopf.primaer{background:var(--akzent);border-color:var(--akzent);color:var(--bg);font-weight:600}
 .knopf.warnend{border-color:var(--fehler);color:var(--fehler)}
+/* Kurzhinweis beim Überfahren (W135): was der Knopf tut – nur mit Maus (N38); die Erklärung per Rechtsklick bleibt */
+.tipp{position:fixed;left:0;top:0;z-index:1250;max-width:min(300px,calc(100vw - 16px));padding:8px 12px;border-radius:10px;background:var(--fg);color:var(--bg);
+  box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:13px;line-height:1.4;pointer-events:none;opacity:0;transition:opacity .12s}
+.tipp.da{opacity:1}
+.tipp b{display:block;margin-bottom:2px}
+.tipp i{display:block;font-style:normal;margin-bottom:2px}
+.tipp small{display:block;margin-top:4px;opacity:.75;font-size:11px}
+@media (hover:none){.tipp{display:none}}
 .knopf:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--akzent);outline-offset:2px}
 .meldung{display:flex;gap:8px;align-items:center;padding:10px 14px;border-radius:10px;margin:12px 0}
 .meldung[hidden]{display:none}
@@ -508,11 +522,46 @@ table.oeffnungszeiten input[type=time]{min-height:34px;width:112px}table.oeffnun
 @media (max-width:640px){.rm-inhalt{grid-template-columns:1fr}}
 `;
 
+/**
+ * Fehlerseite (W135): „Diesen Patienten gibt es nicht“, „Nicht gefunden“ oder ein interner Fehler standen als nackter Text
+ * im Fenster – ohne Menü und ohne Weg zurück. Jetzt im Rahmen: Hauptmenü, die Meldung, „Zurück“ (woher man kam; im
+ * Seitenfenster schließt es das Fenster) und „Zum Cockpit“.
+ */
+export function fehlerSeite(status: number, text: string, o: { wer: string; fassung: string; zurueck: string }): string {
+  const titel = status === 404 ? 'Das gibt es hier nicht' : status === 403 ? 'Das geht so nicht' : 'Das hat nicht geklappt';
+  return seite({
+    titel, aktiv: null, wer: o.wer, fassung: o.fassung,
+    inhalt: `<h1>${symbol('warnung', { groesse: 26 })} ${titel}</h1>
+<p class="meldung fehler" role="alert">${symbol('warnung', { groesse: 18 })} ${esc(text)}</p>
+<p class="hint">${status >= 500 ? 'Bitte noch einmal versuchen. Passiert es wieder: Christian Bescheid geben.' : 'Vielleicht ist der Link veraltet oder der Eintrag wurde inzwischen geändert.'}</p>
+<div class="knopfreihe"><a class="knopf primaer" href="${esc(o.zurueck)}" data-abbrechen data-hilfe="seite.zurueck">Zurück</a><a class="knopf" href="/" data-hilfe="menue.cockpit">Zum Cockpit</a></div>`,
+  });
+}
+
 export type Menuepunkt = 'cockpit' | 'patienten' | 'status' | 'preislisten' | 'hilfe';
+
+/** Das Hauptmenü – auf jeder Seite, auch auf Fehlerseiten (W135); das Cockpit ist die Startseite */
+const MENUE: [Menuepunkt, string, string][] = [
+  ['cockpit', '/', 'Cockpit'], ['patienten', '/patienten', 'Patienten'], ['status', '/status', 'Status'], ['preislisten', '/preislisten', 'Preislisten'], ['hilfe', '/hilfe', 'Hilfe'],
+];
+
+/** Ein Schritt im Weg vom Hauptmenü zur Seite */
+export interface Pfadschritt { href: string; text: string; hilfe?: string }
+
+/**
+ * Pfadzeile (W135): vorn „Zurück“ als Schaltfläche zur übergeordneten Seite, dahinter der Weg vom Hauptmenü bis hierher.
+ * Jede Seite, die nicht selbst im Hauptmenü steht, trägt sie – so kommt man immer eine Ebene zurück und mit dem Menü
+ * darüber nach Hause. Im Seitenfenster ist sie ausgeblendet (dort schließt „Schließen“ bzw. „Abbrechen“). `hier` ist HTML.
+ */
+export const pfadzeile = (pfad: Pfadschritt[], hier: string): string => {
+  const eltern = pfad[pfad.length - 1]!;
+  return `<p class="pfadzeile"><a class="knopf klein" href="${esc(eltern.href)}" data-hilfe="seite.zurueck" aria-label="Zurück zu ${esc(eltern.text)}">Zurück</a><span class="pfad">${pfad.map((p) => `<a href="${esc(p.href)}"${p.hilfe ? ` data-hilfe="${p.hilfe}"` : ''}>${esc(p.text)}</a> › `).join('')}${hier}</span></p>`;
+};
 
 export function seite(o: {
   titel: string;
-  aktiv: Menuepunkt;
+  /** Welcher Punkt des Hauptmenüs gewählt ist; `null` auf Seiten außerhalb (Fehlerseite) */
+  aktiv: Menuepunkt | null;
   inhalt: string;
   wer: string;
   fassung: string;
@@ -522,7 +571,7 @@ export function seite(o: {
   breit?: boolean;
 }): string {
   const neu = menueStand.getStore()?.preislistenNeu ?? 0;
-  const menue = ([['cockpit', '/', 'Cockpit'], ['patienten', '/patienten', 'Patienten'], ['status', '/status', 'Status'], ['preislisten', '/preislisten', 'Preislisten'], ['hilfe', '/hilfe', 'Hilfe']] as const)
+  const menue = MENUE
     .map(([key, href, text]) => {
       const punkt = key === 'preislisten' && neu
         ? `<span class="menue-punkt" data-hilfe="menue.preislisten-neu" role="status" aria-label="${neu} neue Preisgrundlage(n)">${neu}</span>` : '';
@@ -536,7 +585,7 @@ export function seite(o: {
 <style>${CSS}</style></head><body>${umgebung() === 'test'
   ? '<div class="testband" role="note" data-hilfe="umgebung.test" tabindex="0">TESTUMGEBUNG – erfundene Patienten · Mails nur an Testadressen · Termine im Kalender „Praxis-Test“</div>'
   : ''}<main${o.breit ? ' class="breit"' : ''}>
-<nav aria-label="Menü">${menue}</nav>
+<nav aria-label="Hauptmenü">${menue}</nav>
 ${o.inhalt}
 <footer>Angemeldet als ${esc(o.wer)} · PhysioPraxisManager ${esc(o.fassung)}</footer>
 </main>

@@ -3,7 +3,7 @@
  * Positionen, Beträge; Namen maskiert oder ausgeschrieben (Checkbox); Export CSV und PDF.
  */
 import type { SteuerListe } from '../kartei/steuer.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { datumText, euroText } from '../format.ts';
 import { symbol } from './symbole.ts';
 
@@ -18,7 +18,7 @@ export function steuerSeite(l: SteuerListe, o: { wer: string; fassung: string; s
   </tr>`).join('');
   return seite({
     titel: `Steuerfreie Umsätze ${l.jahr}`, aktiv: 'cockpit', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/finanzen/rechnungen">Rechnungs-Dashboard</a> › Steuerfreie Umsätze</p>
+    inhalt: `${pfadzeile([{ href: '/', text: 'Cockpit' }, { href: '/finanzen/rechnungen', text: 'Rechnungs-Dashboard' }], 'Steuerfreie Umsätze')}
 <h1>${symbol('euro', { groesse: 26 })} Steuerfreie Umsätze ${l.jahr} <span class="hint">für das Finanzamt</span></h1>
 <form method="get" action="/finanzen/rechnungen/steuerfrei" class="filter"><input type="hidden" name="form" value="1">
   <label>Jahr<select name="jahr" data-auto-senden data-hilfe="steuer.jahr">${l.jahre.map((j) => `<option value="${j}"${j === l.jahr ? ' selected' : ''}>${j}</option>`).join('')}</select></label>

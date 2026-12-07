@@ -12,7 +12,7 @@ import { wochentag, type Oeffnungszeit } from '../anfragen/slots.ts';
 import { datumText, zeitText } from '../format.ts';
 import { datumBerlin, tagPlus, wocheUm, zeitBerlin, ZONE } from '../zeit.ts';
 import { karteiFormular as form, sektionLegende, sektionMarke } from './bausteine.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { symbol } from './symbole.ts';
 import { routeHtml } from './cockpit.ts';
 import { kalenderLink, terminZiel, type Kontext } from './terminplan.ts';
@@ -122,7 +122,7 @@ export function kalenderSeite(d: KalenderSeiteDaten, o: { wer: string; fassung: 
   const schritt = d.ansicht === 'woche' ? 7 : 1;
   return seite({
     titel: 'Kalender', aktiv: 'cockpit', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<header class="kopf pw-titel"><h1>${symbol('kalender', { groesse: 26 })} ${d.patient ? 'Neuer Termin' : 'Kalender'} <span class="hint">${d.ansicht === 'woche' ? `Woche ab ${esc(tagText(tage[0]!, true))}` : esc(tagText(d.tag, true))}</span></h1>
+    inhalt: `${pfadzeile(d.patient ? [{ href: '/patienten', text: 'Patienten' }, { href: `/patienten/${d.patient.id}#termine`, text: d.patient.name }] : [{ href: '/', text: 'Cockpit' }], d.patient ? 'Neuer Termin' : 'Kalender')}<header class="kopf pw-titel"><h1>${symbol('kalender', { groesse: 26 })} ${d.patient ? 'Neuer Termin' : 'Kalender'} <span class="hint">${d.ansicht === 'woche' ? `Woche ab ${esc(tagText(tage[0]!, true))}` : esc(tagText(d.tag, true))}</span></h1>
 <div class="knopfreihe">
   <a class="knopf klein" href="${link(tagPlus(d.tag, -schritt))}" data-hilfe="kalender.zurueck">‹ zurück</a>
   <a class="knopf klein" href="${link(d.heute)}" data-hilfe="kalender.heute">Heute</a>

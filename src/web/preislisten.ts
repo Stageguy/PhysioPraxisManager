@@ -6,7 +6,7 @@
  */
 import type { PositionDetail, Position, Preisliste, QuelleKurz, Vorlage } from '../preise/preislisten.ts';
 import type { NeueQuelle, Pruefergebnis } from '../preise/quellen.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { datumText, euroText, preisText } from '../format.ts';
 import { heuteBerlin } from '../zeit.ts';
 import { preislistenFormular as form, meldungen, plusKachel, stift, type Rahmen } from './bausteine.ts';
@@ -26,7 +26,7 @@ const grundlage = (l: Preisliste) => (l.basis ? `Preisliste „${esc(l.basis.nam
 
 
 const kopfzeile = (titel: string, sym: Parameters<typeof symbol>[0] = 'euro', pfad = '') =>
-  `<p class="hint"><a href="/preislisten">Preislisten</a>${pfad}</p><h1>${symbol(sym, { groesse: 26 })} ${titel}</h1>`;
+  `${pfadzeile([{ href: '/preislisten', text: 'Preislisten' }], pfad.replace(/^ › /, ''))}<h1>${symbol(sym, { groesse: 26 })} ${titel}</h1>`;
 
 
 // ── Übersicht ───────────────────────────────────────────────────────────────

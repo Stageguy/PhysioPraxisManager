@@ -5,7 +5,7 @@
  * Datenbank – getrennt von den Patientendaten. Die Seite /rueckmeldungen sammelt sie ein.
  */
 import type { Rueckmeldung } from '../entwicklung/rueckmeldung.ts';
-import { esc, seite } from './layout.ts';
+import { esc, pfadzeile, seite } from './layout.ts';
 import { datumZeitText } from '../format.ts';
 import { symbol } from './symbole.ts';
 
@@ -34,7 +34,7 @@ export function rueckmeldungenSeite(d: { liste: Rueckmeldung[]; status: string; 
   </article>`).join('');
   return seite({
     titel: 'Rückmeldungen', aktiv: 'hilfe', wer: o.wer, fassung: o.fassung, skriptInline: o.skriptInline, breit: true,
-    inhalt: `<p class="hint"><a href="/hilfe">Hilfe</a> › Rückmeldungen</p><h1>${symbol('fahne', { groesse: 26 })} Rückmeldungen <span class="hint">${d.offen} offen</span></h1>
+    inhalt: `${pfadzeile([{ href: '/hilfe', text: 'Hilfe' }], 'Rückmeldungen')}<h1>${symbol('fahne', { groesse: 26 })} Rückmeldungen <span class="hint">${d.offen} offen</span></h1>
 ${o.meldung ? `<p class="meldung ok" role="status">${symbol('haken', { groesse: 18 })} ${esc(o.meldung)}</p>` : ''}${o.fehler ? `<p class="meldung fehler" role="alert">${symbol('warnung', { groesse: 18 })} ${esc(o.fehler)}</p>` : ''}
 <p class="hint">Was Lilli und Christian über das kleine Fähnchen gemeldet haben. Die Rückmeldungen liegen in einer eigenen Entwicklungs-Datenbank, getrennt von den Patientendaten.</p>
 <form method="get" action="/rueckmeldungen" class="filter"><label>Stand<select name="status" data-auto-senden data-hilfe="rueckmeldungen.filter">${['offen', 'erledigt', 'alle'].map((s) => `<option value="${s}"${s === d.status ? ' selected' : ''}>${s}</option>`).join('')}</select></label><button class="knopf klein nur-ohne-js">anzeigen</button></form>
